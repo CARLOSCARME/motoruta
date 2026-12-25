@@ -54,6 +54,20 @@
         .speed-alert-active {
             animation: pulse-red 1s infinite;
         }
+        /* Transición suave para menús auto-ocultables */
+        .auto-hide-ui {
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+        .auto-hide-ui.ui-hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(10px);
+        }
+        .auto-hide-ui-top.ui-hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-10px);
+        }
     </style>
 </head>
 <body class="night-mode text-white select-none">
@@ -61,75 +75,75 @@
     <!-- Mapa a pantalla completa -->
     <div id="map"></div>
 
-    <!-- HUD Superior Izquierdo: Velocidad + Señal de límite + Datos -->
-    <div class="fixed top-3 left-3 z-20 flex items-start gap-2">
-        <div id="hud-card" class="bg-zinc-950/90 backdrop-blur-md border-2 border-zinc-800 rounded-2xl px-3.5 py-2 shadow-2xl flex items-center gap-3.5">
+    <!-- HUD Superior siempre visible: Velocidad + Datos + Señal de límite (sin solapamientos) -->
+    <div class="fixed top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+        <div id="hud-card" class="pointer-events-auto bg-zinc-950/90 backdrop-blur-md border-2 border-zinc-800 rounded-2xl px-3 py-1.5 shadow-2xl flex items-center gap-3 min-w-0">
             <!-- Velocímetro -->
-            <div class="flex items-baseline gap-1">
-                <span id="hud-speed" class="text-5xl font-black tracking-tighter text-orange-500 leading-none">0</span>
-                <span class="text-[10px] font-extrabold text-zinc-400">KM/H</span>
+            <div class="flex items-baseline gap-1 shrink-0">
+                <span id="hud-speed" class="text-4xl sm:text-5xl font-black tracking-tighter text-orange-500 leading-none">0</span>
+                <span class="text-[9px] font-extrabold text-zinc-400">KM/H</span>
             </div>
             <!-- Separador -->
-            <div class="h-10 w-px bg-zinc-800"></div>
+            <div class="h-8 w-px bg-zinc-800 shrink-0"></div>
             <!-- Altitud / Distancia / Rumbo -->
-            <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="grid grid-cols-3 gap-2.5 text-center">
                 <div>
-                    <div class="text-[9px] font-bold text-zinc-400 uppercase">Alt.</div>
-                    <div id="hud-alt" class="text-xs font-black">-- m</div>
+                    <div class="text-[8px] font-bold text-zinc-400 uppercase">Alt.</div>
+                    <div id="hud-alt" class="text-[11px] font-black whitespace-nowrap">-- m</div>
                 </div>
                 <div>
-                    <div class="text-[9px] font-bold text-zinc-400 uppercase">Dist.</div>
-                    <div id="hud-dist" class="text-xs font-black">0.0 km</div>
+                    <div class="text-[8px] font-bold text-zinc-400 uppercase">Dist.</div>
+                    <div id="hud-dist" class="text-[11px] font-black whitespace-nowrap">0.0 km</div>
                 </div>
                 <div>
-                    <div class="text-[9px] font-bold text-zinc-400 uppercase">Rumbo</div>
-                    <div id="hud-heading" class="text-xs font-black text-orange-400">↑ --</div>
+                    <div class="text-[8px] font-bold text-zinc-400 uppercase">Rumbo</div>
+                    <div id="hud-heading" class="text-[11px] font-black text-orange-400 whitespace-nowrap">↑ --</div>
                 </div>
             </div>
         </div>
 
         <!-- Señal circular de límite de velocidad (tocar para cambiar manualmente) -->
         <button id="btn-speed-limit" title="Tocar para cambiar límite manualmente"
-            class="w-12 h-12 rounded-full bg-white text-zinc-950 border-[5px] border-red-600 shadow-2xl flex items-center justify-center font-black text-base active:scale-95 transition">
+            class="pointer-events-auto w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-full bg-white text-zinc-950 border-[5px] border-red-600 shadow-2xl flex items-center justify-center font-black text-sm sm:text-base active:scale-95 transition">
             <span id="speed-limit-text">--</span>
         </button>
     </div>
 
-    <!-- HUD Superior Derecho: Estado GPS, Grupo, Cronómetro, Capa y Día/Noche -->
-    <div class="fixed top-3 right-3 z-20 flex flex-col items-end gap-2">
-        <!-- Estado GPS -->
-        <button id="btn-gps-status" class="bg-zinc-950/90 backdrop-blur-md border border-zinc-700 rounded-full px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 shadow-xl active:scale-95">
-            <span id="gps-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-            <span id="gps-text">Buscando GPS...</span>
-        </button>
-        <!-- Grupo -->
-        <button id="btn-group-top" class="bg-zinc-950/90 backdrop-blur-md border border-zinc-700 rounded-full px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 shadow-xl active:scale-95">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span id="group-badge-text">Grupo</span>
-        </button>
-        <!-- Cronómetro de fatiga -->
-        <div id="timer-badge" class="bg-zinc-950/90 backdrop-blur-md border border-zinc-700 rounded-full px-3 py-1 text-[11px] font-mono font-bold flex items-center gap-1.5 shadow-xl">
-            <i data-lucide="clock" class="w-3.5 h-3.5 text-zinc-400"></i>
-            <span id="ride-timer">00:00</span>
-        </div>
-        <!-- Botones rápidos -->
+    <!-- Controles secundarios auto-ocultables (Grupo, Cronómetro y botones rápidos) -->
+    <div id="quick-controls" class="auto-hide-ui auto-hide-ui-top fixed top-[74px] left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
-            <button id="btn-spots" title="Bares y sitios de interés" class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
+            <button id="btn-group-top" class="bg-zinc-950/90 backdrop-blur-md border border-zinc-700 rounded-full px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 shadow-xl active:scale-95">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="group-badge-text">Grupo</span>
+            </button>
+            <div id="timer-badge" class="bg-zinc-950/90 backdrop-blur-md border border-zinc-700 rounded-full px-3 py-1.5 text-[11px] font-mono font-bold flex items-center gap-1.5 shadow-xl">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-zinc-400"></i>
+                <span id="ride-timer">00:00</span>
+            </div>
+            <!-- Elemento oculto para compatibilidad interna de estado GPS -->
+            <button id="btn-gps-status" class="hidden">
+                <span id="gps-dot"></span>
+                <span id="gps-text"></span>
+            </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+            <button id="btn-spots" title="Bares y sitios de interés" class="p-2 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
                 <i data-lucide="utensils" class="w-4 h-4 text-rose-400"></i>
             </button>
-            <button id="btn-download-map" title="Descargar zona actual offline" class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
+            <button id="btn-download-map" title="Descargar zona actual offline" class="p-2 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
                 <i data-lucide="download-cloud" class="w-4 h-4 text-sky-400"></i>
             </button>
-            <button id="btn-gas" title="Gasolineras cercanas" class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
+            <button id="btn-gas" title="Gasolineras cercanas" class="p-2 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
                 <i data-lucide="fuel" class="w-4 h-4 text-amber-400"></i>
             </button>
-            <button id="btn-wakelock" title="Mantener pantalla encendida" class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
+            <button id="btn-wakelock" title="Mantener pantalla encendida" class="p-2 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
                 <i data-lucide="smartphone" class="w-4 h-4"></i>
             </button>
-            <button id="btn-layer" class="px-3 py-2 rounded-xl bg-zinc-950/90 border border-zinc-700 text-xs font-extrabold shadow-xl active:scale-95">
+            <button id="btn-layer" class="px-2.5 py-2 rounded-xl bg-zinc-950/90 border border-zinc-700 text-[11px] font-extrabold shadow-xl active:scale-95">
                 CALLE
             </button>
-            <button id="btn-theme" title="Día / Noche" class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
+            <button id="btn-theme" title="Día / Noche" class="p-2 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
                 <i data-lucide="sun" class="w-4 h-4"></i>
             </button>
         </div>
@@ -168,8 +182,8 @@
         </div>
     </div>
 
-    <!-- Barra inferior de botones en una sola línea (incluye Radio y SOS compacto) -->
-    <div id="bottom-bar" class="fixed bottom-3 left-2 right-2 z-20 flex items-center justify-center gap-1.5 max-w-xl mx-auto">
+    <!-- Barra inferior de botones en una sola línea (auto-ocultable) -->
+    <div id="bottom-bar" class="auto-hide-ui fixed bottom-3 left-2 right-2 z-20 flex items-center justify-center gap-1.5 max-w-xl mx-auto">
         <button id="btn-center" class="flex-1 min-w-0 bg-zinc-950/90 border border-zinc-700 rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 shadow-2xl active:scale-95">
             <i data-lucide="crosshair" class="w-4 h-4 text-orange-400"></i>
             <span class="text-[10px] font-extrabold truncate">Centrar</span>
@@ -295,6 +309,31 @@
 
     <!-- Lógica Principal (ES Module) -->
     <script type="module">
+        // --- Conexión a Firebase Firestore (motos en tiempo real, SOS y bares compartidos) ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import {
+            getFirestore, doc, setDoc, deleteDoc, addDoc,
+            collection, onSnapshot, query, orderBy, limit
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDKF2Mt4trOxP1VLt6PJ_4buxBxaSk-AgU",
+            authDomain: "motoruta-d9d98.firebaseapp.com",
+            projectId: "motoruta-d9d98",
+            storageBucket: "motoruta-d9d98.firebasestorage.app",
+            messagingSenderId: "466387200796",
+            appId: "1:466387200796:web:a07e726ba8f6b4be5868d9",
+            measurementId: "G-D2BYL6D5XP"
+        };
+
+        let db = null;
+        try {
+            const fbApp = initializeApp(firebaseConfig);
+            db = getFirestore(fbApp);
+        } catch (e) {
+            console.warn('Firebase no pudo inicializarse:', e);
+        }
+
         // --- Utilidades de interfaz ---
         function showToast(msg) {
             const el = document.getElementById('toast');
@@ -369,8 +408,10 @@
             demoMode: false,
             demoTimer: null,
             roomUnsub: null,
-            voiceUnsub: null,
-            lastVoiceId: null,
+            sosUnsub: null,
+            spotsUnsub: null,
+            lastSosId: null,
+            lastFbPush: 0,
             speedLimit: null,
             manualSpeedLimit: false,
             lastLimitFetch: 0,
@@ -379,7 +420,8 @@
             routePoints: [],
             membersData: new Map(),
             lastGroupAlertTime: 0,
-            isObserver: isObserverMode
+            isObserver: isObserverMode,
+            hasCenteredObserver: false
         };
 
         // --- Inicialización de Leaflet (Esri sin API Key) ---
@@ -482,22 +524,22 @@
             if (state.manualSpeedLimit || Date.now() - state.lastLimitFetch < 15000) return;
             state.lastLimitFetch = Date.now();
             try {
-                const query = `[out:json][timeout:5];way(around:35,${lat},${lon})["highway"];out tags 1;`;
-                const res = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(query));
+                const queryStr = `[out:json][timeout:5];way(around:35,${lat},${lon})["highway"];out tags 1;`;
+                const res = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(queryStr));
                 const data = await res.json();
                 const tags = data?.elements?.[0]?.tags;
                 if (!tags) return;
-                let limit = null;
+                let limitVal = null;
                 if (tags.maxspeed) {
                     const m = parseInt(tags.maxspeed, 10);
-                    if (!isNaN(m)) limit = m;
+                    if (!isNaN(m)) limitVal = m;
                 } else {
                     const defaults = { motorway: 120, trunk: 90, primary: 90, secondary: 90, tertiary: 70, residential: 30, living_street: 20 };
-                    limit = defaults[tags.highway] || null;
+                    limitVal = defaults[tags.highway] || null;
                 }
-                if (limit) {
-                    state.speedLimit = limit;
-                    document.getElementById('speed-limit-text').textContent = limit;
+                if (limitVal) {
+                    state.speedLimit = limitVal;
+                    document.getElementById('speed-limit-text').textContent = limitVal;
                     checkSpeedAlert();
                 }
             } catch (e) {}
@@ -543,10 +585,16 @@
             const textEl = document.getElementById('group-alert-text');
             if (!banner || !textEl) return;
 
+            // No mostrar alertas de desvío/separación si no hay nadie más en la sala
+            if (!state.membersData || state.membersData.size === 0) {
+                banner.classList.add('hidden');
+                return;
+            }
+
             const alerts = [];
             const allRiders = [];
 
-            if (state.hasFix || state.membersData.size > 0) {
+            if (!state.isObserver && (state.hasFix || state.membersData.size > 0)) {
                 allRiders.push({ id: userId, name: state.userName || 'Tú', lat: state.lat, lon: state.lon });
             }
             state.membersData.forEach((m) => {
@@ -581,7 +629,7 @@
                 }
             }
 
-            // 3. Compañero parado (> 3 min) — se suma sin sustituir la alerta de caravana
+            // 3. Compañero parado (> 3 min)
             const stoppedRiders = [];
             state.membersData.forEach((m) => {
                 if (m.id === userId) return;
@@ -630,7 +678,6 @@
                     state.lat = latitude;
                     state.lon = longitude;
 
-                    // Distancia acumulada y velocidad de respaldo
                     let kmh = (speed != null && !isNaN(speed)) ? Math.round(speed * 3.6) : 0;
                     if (state.lastLat !== null && state.lastTime !== null) {
                         const dKm = haversineKm(state.lastLat, state.lastLon, latitude, longitude);
@@ -663,6 +710,7 @@
                     checkSpeedAlert();
                     fetchRoadSpeedLimit(latitude, longitude);
                     checkGroupSafetyAlerts();
+                    pushMyLocationToFirebase();
                 },
                 (err) => {
                     dot.className = 'w-2 h-2 rounded-full bg-red-500';
@@ -678,7 +726,6 @@
 
         // --- Activación de Modo Familia (Solo Observador) ---
         if (state.isObserver) {
-            // Ocultar controles de motero
             document.getElementById('hud-card')?.classList.add('hidden');
             document.getElementById('btn-speed-limit')?.classList.add('hidden');
             document.getElementById('btn-gps-status')?.classList.add('hidden');
@@ -689,11 +736,9 @@
             document.getElementById('btn-wakelock')?.classList.add('hidden');
             document.getElementById('bottom-bar')?.classList.add('hidden');
 
-            // Mostrar banner de observador
             const obsBanner = document.getElementById('observer-banner');
             obsBanner?.classList.remove('hidden');
 
-            // Ocultar el propio marcador (la familia no es una moto)
             if (map.hasLayer(myMarker)) map.removeLayer(myMarker);
             state.followMe = false;
 
@@ -701,6 +746,7 @@
                 state.roomCode = urlRoomCode;
                 document.getElementById('observer-room-text').textContent = `Sala: ${urlRoomCode} · Solo lectura`;
                 document.getElementById('group-badge-text').textContent = urlRoomCode;
+                subscribeToRoom(urlRoomCode);
             } else {
                 document.getElementById('observer-room-text').textContent = 'Sin código de sala en el enlace';
             }
@@ -714,7 +760,6 @@
             reader.onload = (ev) => {
                 const xml = new DOMParser().parseFromString(ev.target.result, 'text/xml');
                 const pts = [];
-                // Priorizar siempre el track real (<trkpt>); solo usar <rtept> si no hay track
                 const trkPts = xml.querySelectorAll('trkpt');
                 const nodes = trkPts.length > 0 ? trkPts : xml.querySelectorAll('rtept');
                 nodes.forEach(node => {
@@ -807,8 +852,8 @@
             }
             showToast('Buscando gasolineras cercanas...');
             try {
-                const query = `[out:json][timeout:10];node(around:15000,${state.lat},${state.lon})["amenity"="fuel"];out 12;`;
-                const res = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(query));
+                const queryStr = `[out:json][timeout:10];node(around:15000,${state.lat},${state.lon})["amenity"="fuel"];out 12;`;
+                const res = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(queryStr));
                 const data = await res.json();
                 const elements = data?.elements || [];
                 gasLayer.clearLayers();
@@ -817,7 +862,6 @@
                     return;
                 }
                 elements.forEach(el => {
-                    const dKm = haversineKm(state.lat, state.lon, el.lat, el.lon);
                     const name = el.tags?.name || el.tags?.brand || 'Gasolinera';
                     L.circleMarker([el.lat, el.lon], {
                         radius: 7,
@@ -825,17 +869,17 @@
                         color: '#09090b',
                         weight: 2,
                         fillOpacity: 1
-                    }).bindTooltip(`⛽ ${name} (${dKm.toFixed(1)} km)`, { direction: 'top' }).addTo(gasLayer);
+                    }).bindTooltip(`⛽ ${name}`, { direction: 'top' }).addTo(gasLayer);
                 });
                 gasVisible = true;
                 btn.classList.add('border-amber-400', 'bg-amber-500/20');
-                showToast(`${elements.length} gasolineras marcadas`);
-            } catch (err) {
-                showToast('No se pudieron cargar las gasolineras');
+                showToast(`${elements.length} gasolineras mostradas`);
+            } catch (e) {
+                showToast('Error al buscar gasolineras');
             }
         });
 
-        // --- Bares y Sitios de Interés (guardados en localStorage) ---
+        // --- Bares y Sitios de Interés (localStorage + Firebase sincronizado) ---
         const SPOTS_KEY = 'motoruta_saved_spots_v1';
         let savedSpots = [];
         try {
@@ -849,6 +893,39 @@
                 localStorage.setItem(SPOTS_KEY, JSON.stringify(savedSpots));
             } catch (e) {}
         }
+
+        function startSpotsSync() {
+            if (!db || state.spotsUnsub) return;
+            try {
+                const spotsCol = collection(db, 'spots');
+                state.spotsUnsub = onSnapshot(spotsCol, (snap) => {
+                    const remoteSpots = [];
+                    snap.forEach((docSnap) => {
+                        const d = docSnap.data();
+                        if (d && d.name && typeof d.lat === 'number' && typeof d.lon === 'number') {
+                            remoteSpots.push({ id: docSnap.id, name: d.name, type: d.type || 'bar', lat: d.lat, lon: d.lon });
+                        }
+                    });
+                    if (remoteSpots.length > 0) {
+                        savedSpots = remoteSpots;
+                        saveSpots();
+                        renderSpots();
+                    }
+                }, () => {});
+            } catch (e) {}
+        }
+
+        const modalSpots = document.getElementById('modal-spots');
+        document.getElementById('btn-spots')?.addEventListener('click', () => {
+            renderSpots();
+            modalSpots.classList.remove('hidden');
+        });
+        document.getElementById('close-spots')?.addEventListener('click', () => modalSpots.classList.add('hidden'));
+        document.getElementById('btn-spot-use-gps')?.addEventListener('click', () => {
+            document.getElementById('spot-lat').value = state.lat.toFixed(6);
+            document.getElementById('spot-lon').value = state.lon.toFixed(6);
+            showToast('Coordenadas GPS actualizadas');
+        });
 
         function renderSpots() {
             spotsLayer.clearLayers();
@@ -886,10 +963,13 @@
                     row.children[0].addEventListener('click', () => {
                         state.followMe = false;
                         map.setView([spot.lat, spot.lon], 16);
-                        document.getElementById('modal-spots').classList.add('hidden');
-                        showToast(`Mostrando ${spot.name}`);
+                        modalSpots.classList.add('hidden');
                     });
-                    row.children[1].addEventListener('click', () => {
+                    row.children[1].addEventListener('click', async () => {
+                        const target = savedSpots[idx];
+                        if (db && target && target.id) {
+                            try { await deleteDoc(doc(db, 'spots', target.id)); } catch (e) {}
+                        }
                         savedSpots.splice(idx, 1);
                         saveSpots();
                         renderSpots();
@@ -900,20 +980,7 @@
             });
         }
 
-        const modalSpots = document.getElementById('modal-spots');
-        document.getElementById('btn-spots').addEventListener('click', () => {
-            renderSpots();
-            modalSpots.classList.remove('hidden');
-        });
-        document.getElementById('close-spots').addEventListener('click', () => {
-            modalSpots.classList.add('hidden');
-        });
-        document.getElementById('btn-spot-use-gps').addEventListener('click', () => {
-            document.getElementById('spot-lat').value = state.lat.toFixed(6);
-            document.getElementById('spot-lon').value = state.lon.toFixed(6);
-            showToast('Coordenadas GPS actuales rellenadas');
-        });
-        document.getElementById('btn-add-spot').addEventListener('click', () => {
+        document.getElementById('btn-add-spot').addEventListener('click', async () => {
             const name = document.getElementById('spot-name').value.trim();
             const type = document.getElementById('spot-type').value;
             const lat = parseFloat(document.getElementById('spot-lat').value);
@@ -922,7 +989,14 @@
                 showToast('Introduce nombre, latitud y longitud válidos');
                 return;
             }
-            savedSpots.push({ name, type, lat, lon });
+            const newSpot = { name, type, lat, lon, createdAt: Date.now(), author: state.userName || 'Piloto' };
+            if (db) {
+                try {
+                    const ref = await addDoc(collection(db, 'spots'), newSpot);
+                    newSpot.id = ref.id;
+                } catch (e) {}
+            }
+            savedSpots.push(newSpot);
             saveSpots();
             renderSpots();
             document.getElementById('spot-name').value = '';
@@ -933,13 +1007,91 @@
             showToast(`${name} guardado en el mapa`);
         });
         renderSpots();
+        startSpotsSync();
+
+        // --- Sincronización en tiempo real de sala (Firebase Firestore) ---
+        async function pushMyLocationToFirebase() {
+            if (!db || !state.roomCode || state.isObserver) return;
+            if (Date.now() - state.lastFbPush < 3000) return;
+            state.lastFbPush = Date.now();
+            try {
+                await setDoc(doc(db, 'rooms', state.roomCode, 'members', userId), {
+                    id: userId,
+                    name: state.userName || 'Piloto',
+                    lat: state.lat,
+                    lon: state.lon,
+                    speed: state.speedKmh || 0,
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (e) {}
+        }
+
+        function unsubscribeFromRoom() {
+            if (state.roomUnsub) { state.roomUnsub(); state.roomUnsub = null; }
+            if (state.sosUnsub) { state.sosUnsub(); state.sosUnsub = null; }
+        }
+
+        function subscribeToRoom(room) {
+            unsubscribeFromRoom();
+            if (!db || !room) return;
+            try {
+                const membersCol = collection(db, 'rooms', room, 'members');
+                state.roomUnsub = onSnapshot(membersCol, (snap) => {
+                    const activeIds = new Set();
+                    let firstBound = false;
+                    snap.forEach((docSnap) => {
+                        const m = docSnap.data();
+                        if (!m || m.id === userId) return;
+                        if (m.updatedAt && Date.now() - m.updatedAt > 600000) return;
+                        activeIds.add(m.id);
+                        renderMember(m);
+                        if (state.isObserver && !firstBound) {
+                            firstBound = true;
+                            if (!state.hasCenteredObserver) {
+                                state.hasCenteredObserver = true;
+                                map.setView([m.lat, m.lon], 14);
+                            }
+                        }
+                    });
+                    memberMarkers.forEach((mk, id) => {
+                        if (!id.startsWith('demo-') && !activeIds.has(id)) {
+                            map.removeLayer(mk);
+                            memberMarkers.delete(id);
+                            state.membersData.delete(id);
+                            memberStopTrack.delete(id);
+                        }
+                    });
+                    checkGroupSafetyAlerts();
+                }, () => {});
+
+                const sosQ = query(collection(db, 'rooms', room, 'sos'), orderBy('timestamp', 'desc'), limit(1));
+                state.sosUnsub = onSnapshot(sosQ, (snap) => {
+                    snap.forEach((docSnap) => {
+                        const sos = docSnap.data();
+                        if (!sos || sos.senderId === userId) return;
+                        if (docSnap.id === state.lastSosId) return;
+                        if (Date.now() - (sos.timestamp || 0) > 120000) return;
+                        state.lastSosId = docSnap.id;
+                        const banner = document.getElementById('sos-alert-banner');
+                        document.getElementById('sos-alert-title').textContent = `¡SOS DE ${sos.name || 'UN PILOTO'}!`;
+                        document.getElementById('sos-alert-coords').textContent = `${Number(sos.lat).toFixed(5)}, ${Number(sos.lon).toFixed(5)}`;
+                        banner.classList.remove('hidden');
+                        document.getElementById('btn-sos-focus').onclick = () => {
+                            state.followMe = false;
+                            map.setView([sos.lat, sos.lon], 16);
+                        };
+                        document.getElementById('btn-sos-dismiss').onclick = () => banner.classList.add('hidden');
+                        playBeep();
+                    });
+                }, () => {});
+            } catch (e) {}
+        }
 
         // --- Gestión de miembros y modo Demo ---
         function renderMember(m) {
             if (m.id === userId) return;
             state.membersData.set(m.id, m);
 
-            // Seguimiento de compañero parado (> 3 min)
             const prev = memberStopTrack.get(m.id);
             const movedKm = prev ? haversineKm(prev.lat, prev.lon, m.lat, m.lon) : 1;
             const isMoving = (m.speed || 0) > 2 || movedKm > 0.03;
@@ -970,6 +1122,7 @@
             checkGroupSafetyAlerts();
         }
 
+        const modalGroup = document.getElementById('modal-group');
         document.getElementById('btn-join-room').addEventListener('click', () => {
             const name = document.getElementById('input-name').value.trim() || 'Piloto';
             const room = document.getElementById('input-room').value.trim().toUpperCase();
@@ -981,10 +1134,17 @@
             state.roomCode = room;
             document.getElementById('group-badge-text').textContent = room;
             modalGroup.classList.add('hidden');
+            subscribeToRoom(room);
+            pushMyLocationToFirebase();
             showToast(`Unido a la sala ${room}`);
         });
 
-        document.getElementById('btn-leave-room').addEventListener('click', () => {
+        document.getElementById('btn-leave-room').addEventListener('click', async () => {
+            const oldRoom = state.roomCode;
+            unsubscribeFromRoom();
+            if (db && oldRoom && !state.isObserver) {
+                try { await deleteDoc(doc(db, 'rooms', oldRoom, 'members', userId)); } catch (e) {}
+            }
             state.roomCode = '';
             state.membersData.clear();
             memberStopTrack.clear();
@@ -1136,26 +1296,95 @@
                 };
                 mediaRecorder.start();
                 startSilenceDetector(pttStream);
-                pttTimeout = setTimeout(() => stopPtt(), 10000);
-            } catch (err) {
+                pttTimeout = setTimeout(() => {
+                    if (pttRecording) stopPtt();
+                }, 15000);
+            } catch (e) {
                 pttRecording = false;
-                cleanupSilenceDetector();
                 setPttUI('idle');
-                showToast('Permiso de micrófono denegado');
+                showToast('Permiso de micrófono necesario para la Radio');
             }
         }
 
         function stopPtt() {
-            if (mediaRecorder && mediaRecorder.state === 'recording') {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
                 mediaRecorder.stop();
             }
         }
 
-        btnPtt.addEventListener('click', (e) => {
-            e.preventDefault();
-            if (pttRecording) stopPtt();
-            else startPtt();
+        btnPtt.addEventListener('click', () => {
+            if (pttRecording) {
+                stopPtt();
+            } else {
+                startPtt();
+            }
         });
+
+        // --- Modal Grupo ---
+        document.getElementById('btn-group')?.addEventListener('click', () => modalGroup.classList.remove('hidden'));
+        document.getElementById('btn-group-top')?.addEventListener('click', () => modalGroup.classList.remove('hidden'));
+        document.getElementById('close-group')?.addEventListener('click', () => modalGroup.classList.add('hidden'));
+
+        // --- Modal SOS ---
+        const modalSos = document.getElementById('modal-sos');
+        function openSosModal() {
+            const coordsStr = `${state.lat.toFixed(5)}, ${state.lon.toFixed(5)}`;
+            const mapsUrl = `https://maps.google.com/?q=${state.lat},${state.lon}`;
+            const msg = `¡EMERGENCIA EN RUTA! Necesito ayuda. Mi ubicación: ${coordsStr} - ${mapsUrl}`;
+            document.getElementById('sos-coords').textContent = coordsStr;
+            document.getElementById('sos-whatsapp').href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+            document.getElementById('sos-sms').href = `sms:?body=${encodeURIComponent(msg)}`;
+            modalSos.classList.remove('hidden');
+        }
+        document.getElementById('btn-sos')?.addEventListener('click', openSosModal);
+        document.getElementById('close-sos')?.addEventListener('click', () => modalSos.classList.add('hidden'));
+        document.getElementById('sos-copy')?.addEventListener('click', () => {
+            const coordsStr = `${state.lat.toFixed(5)}, ${state.lon.toFixed(5)}`;
+            const temp = document.createElement('textarea');
+            temp.value = coordsStr;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Coordenadas copiadas');
+            } catch (e) {}
+            document.body.removeChild(temp);
+        });
+        document.getElementById('sos-broadcast-group')?.addEventListener('click', async () => {
+            modalSos.classList.add('hidden');
+            if (db && state.roomCode) {
+                try {
+                    await addDoc(collection(db, 'rooms', state.roomCode, 'sos'), {
+                        senderId: userId,
+                        name: state.userName || 'Piloto',
+                        lat: state.lat,
+                        lon: state.lon,
+                        timestamp: Date.now()
+                    });
+                } catch (e) {}
+            }
+            showToast('Alerta SOS enviada al grupo');
+        });
+
+        // --- Menús auto-ocultables: mostrar al tocar la pantalla y ocultar tras 5 s ---
+        let uiHideTimer = null;
+        function showUIControls() {
+            if (state.isObserver) return;
+            const quick = document.getElementById('quick-controls');
+            const bottom = document.getElementById('bottom-bar');
+            quick?.classList.remove('ui-hidden');
+            bottom?.classList.remove('ui-hidden');
+            clearTimeout(uiHideTimer);
+            uiHideTimer = setTimeout(() => {
+                quick?.classList.add('ui-hidden');
+                bottom?.classList.add('ui-hidden');
+            }, 5000);
+        }
+
+        map.on('click', showUIControls);
+        document.getElementById('quick-controls')?.addEventListener('pointerdown', showUIControls);
+        document.getElementById('bottom-bar')?.addEventListener('pointerdown', showUIControls);
+        showUIControls();
 
         // --- Iconos Lucide ---
         if (typeof lucide !== 'undefined' && lucide.createIcons) {
