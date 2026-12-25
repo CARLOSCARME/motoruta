@@ -694,6 +694,7 @@
       console.warn("Firebase no disponible:", e);
     }
 
+    const STALE_MEMBER_MS = 3 * 60 * 1000;
     const savedFuel = JSON.parse(localStorage.getItem("mr_fuel") || "null");
     const urlParams = new URLSearchParams(location.search);
 
@@ -1246,10 +1247,74 @@
       }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
     }
 
+    function removeMemberMarker(id) {
+      state.membersData.delete(id);
+      const mk = state.memberMarkers.get(id);
+      if (mk) {
+        map.removeLayer(mk);
+        state.memberMarkers.delete(id);
+      }
+    }
+
     function clearRoomMarkers() {
+      [...state.memberMarkers.keys()].forEach(removeMemberMarker);
       state.membersData.clear();
-      state.memberMarkers.forEach(mk => map.removeLayer(mk));
-      state.memberMarkers.clear();
+    }
+
+    function updateGroupStatusText() {
+      if (!state.roomId) return;
+      document.getElementById("group-status").textContent = state.familyMode
+        ? `Seguimiento familiar activo · Sala "${state.roomId}"`
+        : `Sala "${state.roomId}" · ${state.membersData.size} compañero(s) activo(s)`;
+    }
+
+    function pruneStaleMembers() {
+      const now = Date.now();
+      let changed = false;
+      [...state.membersData.entries()].forEach(([id, data]) => {
+        const ts = Number(data?.updatedAt || 0);
+        if (!ts || (now - ts) > STALE_MEMBER_MS) {
+          removeMemberMarker(id);
+          changed = true;
+        }
+      });
+      if (changed) {
+        updateGroupStatusText();
+        checkAlerts();
+      }
+    }
+
+    function upsertMemberMarker(id, data) {
+      if (!data || typeof data.lat !== "number" || typeof data.lng !== "number") return;
+      const now = Date.now();
+      if (!data.updatedAt || (now - Number(data.updatedAt)) > STALE_MEMBER_MS) {
+        removeMemberMarker(id);
+        return;
+      }
+
+      state.membersData.set(id, data);
+
+      if (state.familyMode) {
+        state.lat = data.lat;
+        state.lng = data.lng;
+        state.speed = data.speed || 0;
+        state.heading = data.heading || 0;
+        document.getElementById("speed-val").textContent = Math.round(state.speed);
+        document.getElementById("heading-val").textContent = `↑ ${Math.round(state.heading)}°`;
+        map.setView([state.lat, state.lng], Math.max(map.getZoom(), 14), { animate: true });
+      }
+
+      const fillColor = data.sos ? "#ef4444" : "#0ea5e9";
+      if (state.memberMarkers.has(id)) {
+        const mk = state.memberMarkers.get(id);
+        mk.setLatLng([data.lat, data.lng]);
+        mk.setStyle({ fillColor });
+      } else {
+        const mk = L.circleMarker([data.lat, data.lng], {
+          radius: 9, color: "#fff", weight: 2, fillColor, fillOpacity: 1
+        }).addTo(map).bindTooltip(data.name || "Moto", { permanent: true, direction: "top" });
+        state.memberMarkers.set(id, mk);
+      }
     }
 
     function subscribeRoom(roomId) {
@@ -1267,39 +1332,24 @@
           }
 
           if (ch.type === "removed") {
-            state.membersData.delete(id);
-            const mk = state.memberMarkers.get(id);
-            if (mk) { map.removeLayer(mk); state.memberMarkers.delete(id); }
+            removeMemberMarker(id);
             return;
           }
-          const data = ch.doc.data();
-          state.membersData.set(id, data);
-
-          if (state.familyMode) {
-            state.lat = data.lat;
-            state.lng = data.lng;
-            state.speed = data.speed || 0;
-            state.heading = data.heading || 0;
-            document.getElementById("speed-val").textContent = Math.round(state.speed);
-            document.getElementById("heading-val").textContent = `↑ ${Math.round(state.heading)}°`;
-            map.setView([state.lat, state.lng], Math.max(map.getZoom(), 14), { animate: true });
-          }
-
-          if (state.memberMarkers.has(id)) {
-            state.memberMarkers.get(id).setLatLng([data.lat, data.lng]);
-          } else {
-            const mk = L.circleMarker([data.lat, data.lng], {
-              radius: 9, color: "#fff", weight: 2, fillColor: data.sos ? "#ef4444" : "#0ea5e9", fillOpacity: 1
-            }).addTo(map).bindTooltip(data.name || "Moto", { permanent: true, direction: "top" });
-            state.memberMarkers.set(id, mk);
-          }
+          upsertMemberMarker(id, ch.doc.data());
         });
+        pruneStaleMembers();
         checkAlerts();
-        document.getElementById("group-status").textContent = state.familyMode
-          ? `Seguimiento familiar activo · Sala "${roomId}"`
-          : `Sala "${roomId}" · ${state.membersData.size} compañero(s) conectado(s)`;
+        updateGroupStatusText();
       });
     }
+
+    setInterval(pruneStaleMembers, 20000);
+
+    window.addEventListener("pagehide", () => {
+      if (db && state.roomId && !state.familyMode) {
+        db.collection("rooms").doc(state.roomId).collection("members").doc(state.userId).delete().catch(() => {});
+      }
+    });
 
     async function leaveRoom() {
       const prevRoom = state.roomId;
@@ -1559,11 +1609,16 @@
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
     document.querySelectorAll(".close-btn").forEach(b => b.onclick = () => closeModal(b.dataset.close));
 
-    document.getElementById("btn-join-room").onclick = () => {
+    document.getElementById("btn-join-room").onclick = async () => {
+      const prevRoom = state.roomId;
       state.userName = document.getElementById("input-name").value.trim() || "Piloto";
       state.roomId = document.getElementById("input-room").value.trim().toLowerCase();
       localStorage.setItem("mr_name", state.userName);
       localStorage.setItem("mr_room", state.roomId);
+
+      if (db && prevRoom && prevRoom !== state.roomId && !state.familyMode) {
+        await db.collection("rooms").doc(prevRoom).collection("members").doc(state.userId).delete().catch(() => {});
+      }
       if (state.roomId) {
         subscribeRoom(state.roomId);
         toast(`Conectado a sala "${state.roomId}"`);
