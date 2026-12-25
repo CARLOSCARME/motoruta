@@ -318,8 +318,6 @@
     }
 
     body.family-mode #btn-record,
-    body.family-mode #btn-sos,
-    body.family-mode #btn-group,
     body.family-mode #btn-fuel {
       display: none;
     }
@@ -828,7 +826,6 @@
       clearTimeout(state.alertTimer);
     };
 
-    // ====== VOZ MÓVIL ======
     let cachedEsVoice = null;
 
     function loadSpanishVoice() {
@@ -889,7 +886,6 @@
       }
     }
 
-    // ====== CONSUMO Y AUTONOMÍA ======
     function getRangeKm() {
       const avg = Number(state.fuel.avgL100) || 5.5;
       const cur = Math.max(0, Number(state.fuel.currentL) || 0);
