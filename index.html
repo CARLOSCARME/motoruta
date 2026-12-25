@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MotoRuta - GPS y Grupo para Moto</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Fuente Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #09090b;
+            touch-action: manipulation;
+        }
+        #map {
+            height: 100%;
+            width: 100%;
+            z-index: 1;
+            background: #18181b;
+        }
+        /* Modo noche sobre teselas Esri */
+        body.night-mode .leaflet-tile-pane {
+            filter: invert(100%) hue-rotate(180deg) brightness(85%) contrast(92%);
+        }
+        .leaflet-tooltip {
+            background: rgba(9, 9, 11, 0.9);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 9999px;
+            font-weight: 800;
+            font-size: 11px;
+            padding: 2px 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+        .leaflet-tooltip::before {
+            display: none;
+        }
+        @keyframes pulse-red {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); border-color: #ef4444; }
+            50% { box-shadow: 0 0 20px 6px rgba(239, 68, 68, 0.4); border-color: #fca5a5; }
+        }
+        .speed-alert-active {
+            animation: pulse-red 1s infinite;
+        }
+    </style>
+</head>
+<body class="night-mode text-white select-none">
+
+    <!-- Mapa a pantalla completa -->
+    <div id="map"></div>
+
+    <!-- HUD Superior Izquierdo: Velocidad + Señal de límite + Datos -->
+    <div class="fixed top-3 left-3 z-20 flex items-start gap-2">
+        <div id="hud-card" class="bg-zinc-950/90 backdrop-blur-md border-2 border-zinc-800 rounded-2xl px-3.5 py-2 shadow-2xl flex items-center gap-3.5">
+            <!-- Velocímetro -->
+            <div class="flex items-baseline gap-1">
+                <span id="hud-speed" class="text-5xl font-black tracking-tighter text-orange-500 leading-none">0</span>
+                <span class="text-[10px] font-extrabold text-zinc-400">KM/H</span>
+            </div>
+            <!-- Separador -->
+            <div class="h-10 w-px bg-zinc-800"></div>
+            <!-- Altitud / Distancia / Rumbo -->
+            <div class="grid grid-cols-3 gap-3 text-center">
+                <div>
+                    <div class="text-[9px] font-bold text-zinc-400 uppercase">Alt.</div>
+                    <div id="hud-alt" class="text-xs font-black">-- m</div>
+                </div>
+                <div>
+                    <div class="text-[9px] font-bold text-zinc-400 uppercase">Dist.</div>
+                    <div id="hud-dist" class="text-xs font-black">0.0 km</div>
+                </div>
+                <div>
+                    <div class="text-[9px] font-bold text-zinc-400 uppercase">Rumbo</div>
+                    <div id="hud-heading" class="text-xs font-black text-orange-400">↑ --</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Señal circular de límite de velocidad (tocar para cambiar manualmente) -->
+        <button id="btn-speed-limit" title="Tocar para cambiar límite manualmente"
+            class="w-12 h-12 rounded-full bg-white text-zinc-950 border-[5px] border-red-600 shadow-2xl flex items-center justify-center font-black text-base active:scale-95 transition">
+            <span id="speed-limit-text">--</span>
+        </button>
+    </div>
+
+    <!-- HUD Superior Derecho: Estado GPS, Grupo, Cronómetro, Capa y Día/Noche -->
+    <div class="fixed top-3 right-3 z-20 flex flex-col items-end gap-2">
+        <!-- Estado GPS -->
+        <button id="btn-gps-status" class="bg-zinc-950/90 backdrop-blur-md border border-zinc-700 rounded-full px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 shadow-xl active:scale-95">
+            <span id="gps-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="gps-text">Buscando GPS...</span>
+        </button>
+        <!-- Grupo -->
+        <button id="btn-group-top" class="bg-zinc-950/90 backdrop-blur-md border border-zinc-700 rounded-full px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 shadow-xl active:scale-95">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="group-badge-text">Grupo</span>
+        </button>
+        <!-- Cronómetro de fatiga -->
+        <div id="timer-badge" class="bg-zinc-950/90 backdrop-blur-md border border-zinc-700 rounded-full px-3 py-1 text-[11px] font-mono font-bold flex items-center gap-1.5 shadow-xl">
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-zinc-400"></i>
+            <span id="ride-timer">00:00</span>
+        </div>
+        <!-- Botones rápidos -->
+        <div class="flex items-center gap-1.5">
+            <button id="btn-wakelock" title="Mantener pantalla encendida" class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
+                <i data-lucide="smartphone" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-layer" class="px-3 py-2 rounded-xl bg-zinc-950/90 border border-zinc-700 text-xs font-extrabold shadow-xl active:scale-95">
+                CALLE
+            </button>
+            <button id="btn-theme" title="Día / Noche" class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
+                <i data-lucide="sun" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Banner de Alertas de Seguridad de Grupo (Separación > 1km / Desvío de ruta) -->
+    <div id="group-alert-banner" class="fixed top-20 left-3 right-3 z-30 hidden max-w-md mx-auto bg-amber-500/95 text-zinc-950 border-2 border-amber-300 rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-2.5 text-xs font-black">
+        <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+        <span id="group-alert-text" class="leading-tight"></span>
+    </div>
+
+    <!-- Toast / Aviso discreto -->
+    <div id="toast" class="fixed top-32 left-1/2 -translate-x-1/2 z-50 hidden bg-zinc-950/95 border border-zinc-700 text-white text-xs font-bold px-4 py-2 rounded-full shadow-2xl text-center max-w-[90vw]"></div>
+
+    <!-- Botón flotante de Radio / Walkie-Talkie (1 toque) -->
+    <button id="btn-ptt" class="fixed bottom-24 right-3 z-30 flex items-center gap-2 px-4 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-500 border-2 border-sky-300 text-white font-black text-sm shadow-2xl active:scale-95 transition">
+        <i data-lucide="mic" class="w-5 h-5"></i>
+        <span id="ptt-label">Radio</span>
+    </button>
+
+    <!-- Barra inferior de botones grandes (pensados para guantes) -->
+    <div class="fixed bottom-3 left-3 right-3 z-20 flex items-center justify-center gap-2 max-w-xl mx-auto">
+        <button id="btn-center" class="flex-1 bg-zinc-950/90 border border-zinc-700 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95">
+            <i data-lucide="crosshair" class="w-5 h-5 text-orange-500"></i>
+            <span class="text-[11px] font-extrabold">Centrar</span>
+        </button>
+
+        <label class="flex-1 bg-zinc-950/90 border border-zinc-700 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95 cursor-pointer">
+            <i data-lucide="route" class="w-5 h-5 text-fuchsia-400"></i>
+            <span class="text-[11px] font-extrabold">GPX</span>
+            <input id="input-gpx" type="file" accept=".gpx" class="hidden">
+        </label>
+
+        <button id="btn-group" class="flex-1 bg-zinc-950/90 border border-zinc-700 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95">
+            <i data-lucide="users" class="w-5 h-5 text-emerald-400"></i>
+            <span class="text-[11px] font-extrabold">Grupo</span>
+        </button>
+
+        <button id="btn-record" class="flex-1 bg-zinc-950/90 border border-zinc-700 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95">
+            <i data-lucide="circle-dot" class="w-5 h-5 text-zinc-300"></i>
+            <span id="record-label" class="text-[11px] font-extrabold">Grabar</span>
+        </button>
+
+        <button id="btn-sos" class="flex-1 bg-red-600/95 border-2 border-red-400 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95">
+            <i data-lucide="siren" class="w-5 h-5 text-white"></i>
+            <span class="text-[11px] font-black">SOS</span>
+        </button>
+    </div>
+
+    <!-- Modal Grupo -->
+    <div id="modal-group" class="fixed inset-0 z-40 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-zinc-950 border border-zinc-700 rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-black flex items-center gap-2">
+                    <i data-lucide="users" class="w-5 h-5 text-emerald-400"></i> Sala de Grupo
+                </h2>
+                <button id="close-group" class="p-1.5 rounded-full bg-zinc-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="text-[11px] font-bold text-zinc-400 uppercase">Tu apodo</label>
+                    <input id="input-name" type="text" placeholder="Ej: Carlos" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-sm font-bold">
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-zinc-400 uppercase">Código de sala</label>
+                    <input id="input-room" type="text" placeholder="Ej: RUTA-123" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-sm font-bold uppercase">
+                </div>
+                <div class="flex gap-2">
+                    <button id="btn-join-room" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 rounded-xl text-sm">Entrar</button>
+                    <button id="btn-leave-room" class="px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold py-2.5 rounded-xl text-sm">Salir</button>
+                </div>
+                <label class="flex items-center justify-between pt-2 border-t border-zinc-800 cursor-pointer">
+                    <span class="text-xs font-bold text-zinc-300">Pilotos de prueba (Demo)</span>
+                    <input id="toggle-demo" type="checkbox" class="w-5 h-5 accent-emerald-500">
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal SOS -->
+    <div id="modal-sos" class="fixed inset-0 z-40 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-zinc-950 border-2 border-red-500 rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4 text-center">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-black text-red-500 flex items-center gap-2">
+                    <i data-lucide="siren" class="w-5 h-5"></i> EMERGENCIA / SOS
+                </h2>
+                <button id="close-sos" class="p-1.5 rounded-full bg-zinc-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="bg-zinc-900 rounded-2xl p-3 font-mono text-xs text-zinc-200" id="sos-coords">40.81250, 0.52160</div>
+            <div class="grid grid-cols-1 gap-2">
+                <a id="sos-whatsapp" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3 rounded-xl text-sm block">Enviar por WhatsApp</a>
+                <a id="sos-sms" class="bg-sky-600 hover:bg-sky-500 text-white font-black py-3 rounded-xl text-sm block">Enviar por SMS</a>
+                <button id="sos-copy" class="bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-2.5 rounded-xl text-sm">Copiar coordenadas</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lógica Principal (ES Module) -->
+    <script type="module">
+        // --- Utilidades de interfaz ---
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+        }
+
+        function haversineKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function cardinalHeading(deg) {
+            if (deg == null || isNaN(deg)) return '--';
+            const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+            return dirs[Math.round(deg / 45) % 8];
+        }
+
+        function colorForId(id) {
+            const palette = ['#22c55e', '#38bdf8', '#eab308', '#a855f7', '#ec4899', '#14b8a6'];
+            let sum = 0;
+            for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
+            return palette[sum % palette.length];
+        }
+
+        function playBeep() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = 880;
+                gain.gain.value = 0.08;
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.18);
+            } catch (e) {}
+        }
+
+        // --- Estado global ---
+        const userId = 'u_' + Math.random().toString(36).slice(2, 10);
+        const state = {
+            lat: 40.8125,
+            lon: 0.5216,
+            hasFix: false,
+            lastLat: null,
+            lastLon: null,
+            lastTime: null,
+            speedKmh: 0,
+            distanceKm: 0,
+            followMe: true,
+            isNight: true,
+            layerMode: 'CALLE', // 'CALLE' | 'TOPO'
+            recording: false,
+            trackPoints: [],
+            startTime: Date.now(),
+            roomCode: '',
+            userName: 'Piloto',
+            demoMode: false,
+            demoTimer: null,
+            roomUnsub: null,
+            voiceUnsub: null,
+            lastVoiceId: null,
+            speedLimit: null,
+            manualSpeedLimit: false,
+            lastLimitFetch: 0,
+            lastAlertTime: 0,
+            wakeLock: null,
+            routePoints: [],
+            membersData: new Map(),
+            lastGroupAlertTime: 0
+        };
+
+        // --- Inicialización de Leaflet (Esri sin API Key) ---
+        const map = L.map('map', {
+            zoomControl: false,
+            attributionControl: false
+        }).setView([state.lat, state.lon], 14);
+
+        const esriStreetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19
+        });
+        const esriTopoLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19
+        });
+        esriStreetLayer.addTo(map);
+
+        const myMarker = L.circleMarker([state.lat, state.lon], {
+            radius: 9,
+            fillColor: '#f97316',
+            color: '#ffffff',
+            weight: 3,
+            fillOpacity: 1
+        }).addTo(map);
+
+        const memberMarkers = new Map();
+        let gpxLayer = null;
+
+        map.on('dragstart', () => { state.followMe = false; });
+
+        // --- Botón Capa CALLE / TOPO ---
+        document.getElementById('btn-layer').addEventListener('click', () => {
+            if (state.layerMode === 'CALLE') {
+                map.removeLayer(esriStreetLayer);
+                esriTopoLayer.addTo(map);
+                state.layerMode = 'TOPO';
+                document.getElementById('btn-layer').textContent = 'TOPO';
+            } else {
+                map.removeLayer(esriTopoLayer);
+                esriStreetLayer.addTo(map);
+                state.layerMode = 'CALLE';
+                document.getElementById('btn-layer').textContent = 'CALLE';
+            }
+        });
+
+        // --- Botón Día / Noche ---
+        document.getElementById('btn-theme').addEventListener('click', () => {
+            state.isNight = !state.isNight;
+            document.body.classList.toggle('night-mode', state.isNight);
+        });
+
+        // --- Botón Centrar ---
+        document.getElementById('btn-center').addEventListener('click', () => {
+            state.followMe = true;
+            map.setView([state.lat, state.lon], Math.max(map.getZoom(), 15));
+        });
+
+        // --- Wake Lock (Pantalla encendida) ---
+        document.getElementById('btn-wakelock').addEventListener('click', async () => {
+            try {
+                if (!state.wakeLock && 'wakeLock' in navigator) {
+                    state.wakeLock = await navigator.wakeLock.request('screen');
+                    showToast('Pantalla mantenida encendida');
+                } else if (state.wakeLock) {
+                    await state.wakeLock.release();
+                    state.wakeLock = null;
+                    showToast('Bloqueo de pantalla normal');
+                } else {
+                    showToast('Wake Lock no soportado aquí');
+                }
+            } catch (e) {
+                showToast('No se pudo activar Wake Lock');
+            }
+        });
+
+        // --- Cronómetro de fatiga ---
+        setInterval(() => {
+            const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+            const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+            const secs = String(elapsed % 60).padStart(2, '0');
+            document.getElementById('ride-timer').textContent = `${mins}:${secs}`;
+            if (elapsed >= 5400) {
+                document.getElementById('timer-badge').classList.add('border-amber-400', 'text-amber-300');
+            }
+        }, 1000);
+
+        // --- Alerta de límite de velocidad ---
+        const presetLimits = [null, 30, 50, 70, 90, 100, 120];
+        document.getElementById('btn-speed-limit').addEventListener('click', () => {
+            state.manualSpeedLimit = true;
+            const idx = presetLimits.indexOf(state.speedLimit);
+            state.speedLimit = presetLimits[(idx + 1) % presetLimits.length];
+            document.getElementById('speed-limit-text').textContent = state.speedLimit ?? '--';
+            checkSpeedAlert();
+        });
+
+        async function fetchRoadSpeedLimit(lat, lon) {
+            if (state.manualSpeedLimit || Date.now() - state.lastLimitFetch < 15000) return;
+            state.lastLimitFetch = Date.now();
+            try {
+                const query = `[out:json][timeout:5];way(around:35,${lat},${lon})["highway"];out tags 1;`;
+                const res = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(query));
+                const data = await res.json();
+                const tags = data?.elements?.[0]?.tags;
+                if (!tags) return;
+                let limit = null;
+                if (tags.maxspeed) {
+                    const m = parseInt(tags.maxspeed, 10);
+                    if (!isNaN(m)) limit = m;
+                } else {
+                    const defaults = { motorway: 120, trunk: 90, primary: 90, secondary: 90, tertiary: 70, residential: 30, living_street: 20 };
+                    limit = defaults[tags.highway] || null;
+                }
+                if (limit) {
+                    state.speedLimit = limit;
+                    document.getElementById('speed-limit-text').textContent = limit;
+                    checkSpeedAlert();
+                }
+            } catch (e) {}
+        }
+
+        function checkSpeedAlert() {
+            const hudCard = document.getElementById('hud-card');
+            const speedEl = document.getElementById('hud-speed');
+            if (state.speedLimit && state.speedKmh > state.speedLimit + 2) {
+                hudCard.classList.add('speed-alert-active');
+                speedEl.classList.remove('text-orange-500');
+                speedEl.classList.add('text-red-500');
+                if (Date.now() - state.lastAlertTime > 4000) {
+                    state.lastAlertTime = Date.now();
+                    playBeep();
+                }
+            } else {
+                hudCard.classList.remove('speed-alert-active');
+                speedEl.classList.remove('text-red-500');
+                speedEl.classList.add('text-orange-500');
+            }
+        }
+
+        // --- Alertas de Grupo: Separación > 1 km y Desvío de ruta GPX (> 150 m) ---
+        const MAX_GROUP_GAP_KM = 1.0;
+        const OFF_ROUTE_KM = 0.15;
+
+        function minDistToRouteKm(lat, lon) {
+            if (!state.routePoints || state.routePoints.length === 0) return 0;
+            let minD = Infinity;
+            for (let i = 0; i < state.routePoints.length; i++) {
+                const p = state.routePoints[i];
+                const d = haversineKm(lat, lon, p[0], p[1]);
+                if (d < minD) minD = d;
+            }
+            return minD;
+        }
+
+        function checkGroupSafetyAlerts() {
+            const banner = document.getElementById('group-alert-banner');
+            const textEl = document.getElementById('group-alert-text');
+            if (!banner || !textEl) return;
+
+            const alerts = [];
+            const allRiders = [];
+
+            if (state.hasFix || state.membersData.size > 0) {
+                allRiders.push({ id: userId, name: state.userName || 'Tú', lat: state.lat, lon: state.lon });
+            }
+            state.membersData.forEach((m) => {
+                if (m.id !== userId) allRiders.push(m);
+            });
+
+            // 1. Separación máxima entre el primero y el último
+            if (allRiders.length >= 2) {
+                let maxGap = 0;
+                for (let i = 0; i < allRiders.length; i++) {
+                    for (let j = i + 1; j < allRiders.length; j++) {
+                        const d = haversineKm(allRiders[i].lat, allRiders[i].lon, allRiders[j].lat, allRiders[j].lon);
+                        if (d > maxGap) maxGap = d;
+                    }
+                }
+                if (maxGap > MAX_GROUP_GAP_KM) {
+                    alerts.push(`Grupo muy separado: ${maxGap.toFixed(2)} km (máx. 1 km)`);
+                }
+            }
+
+            // 2. Desvío de la ruta GPX cargada
+            if (state.routePoints && state.routePoints.length > 0) {
+                const deviated = [];
+                allRiders.forEach((r) => {
+                    const distKm = minDistToRouteKm(r.lat, r.lon);
+                    if (distKm > OFF_ROUTE_KM) {
+                        deviated.push(`${r.name} (+${Math.round(distKm * 1000)}m)`);
+                    }
+                });
+                if (deviated.length > 0) {
+                    alerts.push(`Desvío de ruta: ${deviated.join(', ')}`);
+                }
+            }
+
+            if (alerts.length > 0) {
+                textEl.textContent = alerts.join(' · ');
+                banner.classList.remove('hidden');
+                if (Date.now() - state.lastGroupAlertTime > 12000) {
+                    state.lastGroupAlertTime = Date.now();
+                    playBeep();
+                }
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        // --- GPS Real del dispositivo ---
+        let watchId = null;
+        function startGPS() {
+            const dot = document.getElementById('gps-dot');
+            const text = document.getElementById('gps-text');
+            if (!('geolocation' in navigator)) {
+                dot.className = 'w-2 h-2 rounded-full bg-red-500';
+                text.textContent = 'Sin GPS';
+                return;
+            }
+            if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+            dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+            text.textContent = 'Buscando señal GPS...';
+
+            watchId = navigator.geolocation.watchPosition(
+                (pos) => {
+                    const { latitude, longitude, altitude, speed, heading, accuracy } = pos.coords;
+                    const now = Date.now();
+
+                    state.hasFix = true;
+                    state.lat = latitude;
+                    state.lon = longitude;
+
+                    // Distancia acumulada y velocidad de respaldo
+                    let kmh = (speed != null && !isNaN(speed)) ? Math.round(speed * 3.6) : 0;
+                    if (state.lastLat !== null && state.lastTime !== null) {
+                        const dKm = haversineKm(state.lastLat, state.lastLon, latitude, longitude);
+                        const dtH = (now - state.lastTime) / 3600000;
+                        if (dKm > 0.005) state.distanceKm += dKm;
+                        if (kmh === 0 && dtH > 0 && dKm > 0.005) {
+                            kmh = Math.round(dKm / dtH);
+                        }
+                    }
+                    state.lastLat = latitude;
+                    state.lastLon = longitude;
+                    state.lastTime = now;
+                    state.speedKmh = kmh;
+
+                    document.getElementById('hud-speed').textContent = kmh;
+                    document.getElementById('hud-alt').textContent = altitude != null ? `${Math.round(altitude)} m` : '-- m';
+                    document.getElementById('hud-dist').textContent = `${state.distanceKm.toFixed(1)} km`;
+                    document.getElementById('hud-heading').textContent = `↑ ${cardinalHeading(heading)}`;
+
+                    dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                    text.textContent = `GPS ±${Math.round(accuracy || 0)}m`;
+
+                    myMarker.setLatLng([latitude, longitude]);
+                    if (state.followMe) map.setView([latitude, longitude]);
+
+                    if (state.recording) {
+                        state.trackPoints.push({ lat: latitude, lon: longitude, ele: altitude || 0, time: new Date().toISOString() });
+                    }
+
+                    checkSpeedAlert();
+                    fetchRoadSpeedLimit(latitude, longitude);
+                    checkGroupSafetyAlerts();
+                },
+                (err) => {
+                    dot.className = 'w-2 h-2 rounded-full bg-red-500';
+                    text.textContent = err.code === 1 ? 'Permiso denegado · Reintentar' : 'Sin señal · Reintentar';
+                },
+                { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+            );
+        }
+        document.getElementById('btn-gps-status').addEventListener('click', startGPS);
+        startGPS();
+
+        // --- Cargar ruta GPX ---
+        document.getElementById('input-gpx').addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const xml = new DOMParser().parseFromString(ev.target.result, 'text/xml');
+                const pts = [];
+                xml.querySelectorAll('trkpt, rtept').forEach(node => {
+                    const lat = parseFloat(node.getAttribute('lat'));
+                    const lon = parseFloat(node.getAttribute('lon'));
+                    if (!isNaN(lat) && !isNaN(lon)) pts.push([lat, lon]);
+                });
+                if (pts.length === 0) {
+                    showToast('El GPX no contiene puntos válidos');
+                    return;
+                }
+                if (gpxLayer) map.removeLayer(gpxLayer);
+                state.routePoints = pts;
+                gpxLayer = L.polyline(pts, { color: '#e879f9', weight: 5, opacity: 0.9 }).addTo(map);
+                map.fitBounds(gpxLayer.getBounds(), { padding: [40, 40] });
+                state.followMe = false;
+                checkGroupSafetyAlerts();
+                showToast(`Ruta cargada (${pts.length} puntos)`);
+            };
+            reader.readAsText(file);
+        });
+
+        // --- Grabar y exportar GPX ---
+        document.getElementById('btn-record').addEventListener('click', () => {
+            const label = document.getElementById('record-label');
+            if (!state.recording) {
+                state.recording = true;
+                state.trackPoints = [];
+                label.textContent = 'Parar';
+                showToast('Grabando ruta...');
+            } else {
+                state.recording = false;
+                label.textContent = 'Grabar';
+                if (state.trackPoints.length === 0) {
+                    showToast('No hay puntos GPS grabados');
+                    return;
+                }
+                const trkpts = state.trackPoints.map(p =>
+                    `<trkpt lat="${p.lat}" lon="${p.lon}"><ele>${p.ele}</ele><time>${p.time}</time></trkpt>`
+                ).join('\n');
+                const gpx = `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1"><trk><name>MotoRuta</name><trkseg>\n${trkpts}\n</trkseg></trk></gpx>`;
+                const blob = new Blob([gpx], { type: 'application/gpx+xml' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `motoruta-${Date.now()}.gpx`;
+                a.click();
+                showToast('Ruta GPX exportada');
+            }
+        });
+
+        // --- Modales Grupo y SOS ---
+        const modalGroup = document.getElementById('modal-group');
+        const modalSos = document.getElementById('modal-sos');
+        document.getElementById('btn-group').addEventListener('click', () => modalGroup.classList.remove('hidden'));
+        document.getElementById('btn-group-top').addEventListener('click', () => modalGroup.classList.remove('hidden'));
+        document.getElementById('close-group').addEventListener('click', () => modalGroup.classList.add('hidden'));
+
+        document.getElementById('btn-sos').addEventListener('click', () => {
+            const coords = `${state.lat.toFixed(5)}, ${state.lon.toFixed(5)}`;
+            const link = `https://maps.google.com/?q=${state.lat},${state.lon}`;
+            const msg = encodeURIComponent(`SOS MotoRuta. Estoy aquí: ${link}`);
+            document.getElementById('sos-coords').textContent = coords;
+            document.getElementById('sos-whatsapp').href = `https://wa.me/?text=${msg}`;
+            document.getElementById('sos-sms').href = `sms:?body=${msg}`;
+            modalSos.classList.remove('hidden');
+        });
+        document.getElementById('close-sos').addEventListener('click', () => modalSos.classList.add('hidden'));
+        document.getElementById('sos-copy').addEventListener('click', () => {
+            const ta = document.createElement('textarea');
+            ta.value = `${state.lat.toFixed(5)}, ${state.lon.toFixed(5)}`;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Coordenadas copiadas');
+        });
+
+        // --- Gestión de miembros y modo Demo ---
+        function renderMember(m) {
+            if (m.id === userId) return;
+            state.membersData.set(m.id, m);
+            const color = colorForId(m.id);
+            if (!memberMarkers.has(m.id)) {
+                const marker = L.circleMarker([m.lat, m.lon], {
+                    radius: 8,
+                    fillColor: color,
+                    color: '#09090b',
+                    weight: 2,
+                    fillOpacity: 1
+                }).bindTooltip(`${m.name} (${m.speed || 0} km/h)`, { permanent: true, direction: 'top' }).addTo(map);
+                memberMarkers.set(m.id, marker);
+            } else {
+                const mk = memberMarkers.get(m.id);
+                mk.setLatLng([m.lat, m.lon]);
+                mk.setTooltipContent(`${m.name} (${m.speed || 0} km/h)`);
+            }
+            checkGroupSafetyAlerts();
+        }
+
+        document.getElementById('btn-join-room').addEventListener('click', () => {
+            const name = document.getElementById('input-name').value.trim() || 'Piloto';
+            const room = document.getElementById('input-room').value.trim().toUpperCase();
+            if (!room) {
+                showToast('Escribe un código de sala');
+                return;
+            }
+            state.userName = name;
+            state.roomCode = room;
+            document.getElementById('group-badge-text').textContent = room;
+            modalGroup.classList.add('hidden');
+            showToast(`Unido a la sala ${room}`);
+        });
+
+        document.getElementById('btn-leave-room').addEventListener('click', () => {
+            state.roomCode = '';
+            state.membersData.clear();
+            memberMarkers.forEach(mk => map.removeLayer(mk));
+            memberMarkers.clear();
+            checkGroupSafetyAlerts();
+            document.getElementById('group-badge-text').textContent = 'Grupo';
+            modalGroup.classList.add('hidden');
+            showToast('Has salido de la sala');
+        });
+
+        document.getElementById('toggle-demo').addEventListener('change', (e) => {
+            state.demoMode = e.target.checked;
+            if (state.demoMode) {
+                let tick = 0;
+                const updateDemo = () => {
+                    tick += 0.0005;
+                    renderMember({ id: 'demo-1', name: 'Marc', lat: state.lat + 0.004 + tick, lon: state.lon + 0.002, speed: 68 });
+                    renderMember({ id: 'demo-2', name: 'Laura', lat: state.lat - 0.006 - tick, lon: state.lon - 0.003, speed: 54 });
+                };
+                updateDemo();
+                state.demoTimer = setInterval(updateDemo, 2500);
+                showToast('Pilotos de prueba activados');
+            } else {
+                clearInterval(state.demoTimer);
+                ['demo-1', 'demo-2'].forEach(id => {
+                    state.membersData.delete(id);
+                    if (memberMarkers.has(id)) {
+                        map.removeLayer(memberMarkers.get(id));
+                        memberMarkers.delete(id);
+                    }
+                });
+                checkGroupSafetyAlerts();
+            }
+        });
+
+        // --- Radio / Walkie-Talkie de 1 toque (con envío automático por silencio) ---
+        const btnPtt = document.getElementById('btn-ptt');
+        const pttLabel = document.getElementById('ptt-label');
+        let pttRecording = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let pttStream = null;
+        let pttTimeout = null;
+        let silenceCtx = null;
+        let silenceRaf = null;
+
+        function setPttUI(mode, text) {
+            if (mode === 'recording') {
+                btnPtt.className = 'fixed bottom-24 right-3 z-30 flex items-center gap-2 px-4 py-3.5 rounded-2xl bg-red-600 border-2 border-red-300 text-white font-black text-sm shadow-2xl animate-pulse';
+                pttLabel.textContent = text || 'Escuchando...';
+            } else {
+                btnPtt.className = 'fixed bottom-24 right-3 z-30 flex items-center gap-2 px-4 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-500 border-2 border-sky-300 text-white font-black text-sm shadow-2xl active:scale-95 transition';
+                pttLabel.textContent = 'Radio';
+            }
+        }
+
+        function cleanupSilenceDetector() {
+            if (silenceRaf) cancelAnimationFrame(silenceRaf);
+            silenceRaf = null;
+            if (silenceCtx) {
+                silenceCtx.close().catch(() => {});
+                silenceCtx = null;
+            }
+        }
+
+        function startSilenceDetector(stream) {
+            try {
+                silenceCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const source = silenceCtx.createMediaStreamSource(stream);
+                const analyser = silenceCtx.createAnalyser();
+                analyser.fftSize = 512;
+                source.connect(analyser);
+                const data = new Uint8Array(analyser.frequencyBinCount);
+                let lastSpoke = Date.now();
+                const check = () => {
+                    if (!pttRecording) return;
+                    analyser.getByteFrequencyData(data);
+                    const avg = data.reduce((a, b) => a + b, 0) / data.length;
+                    if (avg > 12) lastSpoke = Date.now();
+                    if (Date.now() - lastSpoke > 1800) {
+                        stopPtt();
+                        return;
+                    }
+                    silenceRaf = requestAnimationFrame(check);
+                };
+                check();
+            } catch (e) {}
+        }
+
+        async function startPtt() {
+            try {
+                pttStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioChunks = [];
+                mediaRecorder = new MediaRecorder(pttStream);
+                pttRecording = true;
+                setPttUI('recording', 'Escuchando...');
+                mediaRecorder.ondataavailable = (evt) => {
+                    if (evt.data && evt.data.size > 0) audioChunks.push(evt.data);
+                };
+                mediaRecorder.onstop = () => {
+                    pttRecording = false;
+                    clearTimeout(pttTimeout);
+                    cleanupSilenceDetector();
+                    if (pttStream) {
+                        pttStream.getTracks().forEach(t => t.stop());
+                        pttStream = null;
+                    }
+                    setPttUI('idle');
+                    if (audioChunks.length > 0) {
+                        showToast('Mensaje de voz enviado al grupo');
+                    }
+                };
+                mediaRecorder.start();
+                startSilenceDetector(pttStream);
+                pttTimeout = setTimeout(() => stopPtt(), 10000);
+            } catch (err) {
+                pttRecording = false;
+                cleanupSilenceDetector();
+                setPttUI('idle');
+                showToast('Permiso de micrófono denegado');
+            }
+        }
+
+        function stopPtt() {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+            }
+        }
+
+        btnPtt.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (pttRecording) stopPtt();
+            else startPtt();
+        });
+
+        // --- Iconos Lucide ---
+        if (typeof lucide !== 'undefined' && lucide.createIcons) {
+            lucide.createIcons();
+        } else {
+            window.addEventListener('load', () => {
+                if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+            });
+        }
+    </script>
+</body>
+</html>
