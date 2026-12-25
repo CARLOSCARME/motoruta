@@ -552,7 +552,6 @@
     <div class="quick-row" id="quick-row">
       <button class="chip-btn active" id="btn-voice">🔊 Voz</button>
       <button class="chip-btn" id="btn-fuel">⛽ Consumo</button>
-      <button class="chip-btn" id="btn-sim">▶️ Simular</button>
       <button class="chip-btn" id="btn-spots">🍴 Bares</button>
       <button class="chip-btn" id="btn-offline">☁️ Offline</button>
       <button class="chip-btn" id="btn-gas">🗺️ Gasolineras</button>
@@ -706,6 +705,7 @@
       followMe: true,
       navMode: false,
       voiceEnabled: localStorage.getItem("mr_voice") !== "0",
+      voiceUnlocked: false,
       lastSpokenKey: "",
       lastSpokenAt: 0,
       recording: false,
@@ -749,6 +749,12 @@
     let streetLayer = esriStreetLayer.addTo(map);
 
     const routeGroup = L.layerGroup().addTo(map);
+    const approachLine = L.polyline([], {
+      color: "#f97316",
+      weight: 4,
+      opacity: 0.9,
+      dashArray: "8, 8"
+    }).addTo(map);
     const recPolyline = L.polyline([], { color: "#22c55e", weight: 4, opacity: 0.9 }).addTo(map);
     const spotsLayer = L.layerGroup().addTo(map);
 
@@ -792,6 +798,35 @@
       clearTimeout(state.alertTimer);
     };
 
+    // ====== VOZ COMPATIBLE CON MÓVIL (ANDROID / iOS) ======
+    let cachedEsVoice = null;
+    function loadSpanishVoice() {
+      if (!("speechSynthesis" in window)) return;
+      const voices = window.speechSynthesis.getVoices() || [];
+      cachedEsVoice =
+        voices.find(v => v.lang && v.lang.toLowerCase() === "es-es") ||
+        voices.find(v => v.lang && v.lang.toLowerCase().startsWith("es")) ||
+        null;
+    }
+    if ("speechSynthesis" in window) {
+      loadSpanishVoice();
+      window.speechSynthesis.onvoiceschanged = loadSpanishVoice;
+    }
+
+    function unlockVoice() {
+      if (state.voiceUnlocked || !("speechSynthesis" in window)) return;
+      state.voiceUnlocked = true;
+      try {
+        const silent = new SpeechSynthesisUtterance("");
+        silent.volume = 0;
+        window.speechSynthesis.speak(silent);
+        window.speechSynthesis.resume();
+      } catch (e) {}
+    }
+
+    document.addEventListener("touchstart", unlockVoice, { once: true, passive: true });
+    document.addEventListener("click", unlockVoice, { once: true, passive: true });
+
     function speak(text, key = "", cooldownMs = 18000, force = false) {
       if (!state.voiceEnabled && !force) return;
       if (!("speechSynthesis" in window)) return;
@@ -800,11 +835,21 @@
       state.lastSpokenKey = key || text;
       state.lastSpokenAt = now;
       try {
-        window.speechSynthesis.cancel();
+        loadSpanishVoice();
+        if (window.speechSynthesis.speaking) {
+          window.speechSynthesis.cancel();
+        }
         const utt = new SpeechSynthesisUtterance(text);
         utt.lang = "es-ES";
-        utt.rate = 1.05;
-        window.speechSynthesis.speak(utt);
+        if (cachedEsVoice) utt.voice = cachedEsVoice;
+        utt.volume = 1;
+        utt.rate = 1.02;
+        setTimeout(() => {
+          try {
+            window.speechSynthesis.resume();
+            window.speechSynthesis.speak(utt);
+          } catch (e) {}
+        }, 60);
       } catch (e) {}
     }
 
@@ -861,6 +906,7 @@
     syncVoiceButton();
 
     document.getElementById("btn-voice").onclick = () => {
+      unlockVoice();
       state.voiceEnabled = !state.voiceEnabled;
       localStorage.setItem("mr_voice", state.voiceEnabled ? "1" : "0");
       syncVoiceButton();
@@ -883,6 +929,11 @@
       const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
       const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
       return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    function cardinalDir(deg) {
+      const dirs = ["Norte", "Noreste", "Este", "Sureste", "Sur", "Suroeste", "Oeste", "Noroeste"];
+      return dirs[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
     }
 
     function showMenus() {
@@ -913,6 +964,7 @@
     }
 
     function toggleNavMode(force) {
+      unlockVoice();
       state.navMode = typeof force === "boolean" ? force : !state.navMode;
       document.body.classList.toggle("nav-mode", state.navMode);
       document.getElementById("btn-nav").classList.toggle("nav-active", state.navMode);
@@ -922,6 +974,7 @@
         toast("Modo Navegador activado");
         speak(state.targetPoint ? `Navegando hacia ${state.targetPoint.name}` : "Modo navegador activado", "nav-on", 10000);
       } else {
+        approachLine.setLatLngs([]);
         map.setView([state.lat, state.lng], 14, { animate: true });
       }
       applyNavTransform();
@@ -935,12 +988,17 @@
     }
 
     function updateNavBanner() {
-      if (!state.navMode) return;
+      if (!state.navMode) {
+        approachLine.setLatLngs([]);
+        return;
+      }
       const distEl = document.getElementById("nav-dist");
       const textEl = document.getElementById("nav-text");
       const iconEl = document.getElementById("nav-icon");
 
+      // Destino directo (ej. un bar)
       if (state.targetPoint) {
+        approachLine.setLatLngs([[state.lat, state.lng], [state.targetPoint.lat, state.targetPoint.lng]]);
         const d = haversineM(state.lat, state.lng, state.targetPoint.lat, state.targetPoint.lng);
         const brg = bearingDeg(state.lat, state.lng, state.targetPoint.lat, state.targetPoint.lng);
         const diff = ((brg - (state.heading || 0) + 540) % 360) - 180;
@@ -957,6 +1015,7 @@
         return;
       }
 
+      // Ruta GPX cargada
       if (state.routePoints.length > 1) {
         let minIdx = 0;
         let minDist = Infinity;
@@ -965,6 +1024,24 @@
           if (d < minDist) { minDist = d; minIdx = i; }
         });
 
+        // SI ESTÁS LEJOS DEL TRACK (> 150 m): te guía hasta el punto más cercano de la ruta
+        if (minDist > 150) {
+          const entryPt = state.routePoints[minIdx];
+          approachLine.setLatLngs([[state.lat, state.lng], entryPt]);
+          const brg = bearingDeg(state.lat, state.lng, entryPt[0], entryPt[1]);
+          const diff = ((brg - (state.heading || 0) + 540) % 360) - 180;
+          const rumboTxt = cardinalDir(brg);
+
+          iconEl.textContent = Math.abs(diff) < 25 ? "⬆️" : (diff > 0 ? "↗️" : "↖️");
+          distEl.textContent = minDist > 1000 ? (minDist / 1000).toFixed(1) + " km" : Math.round(minDist) + " m";
+          textEl.textContent = `Para pillar la ruta: rumbo ${rumboTxt}`;
+
+          speak(`Para entrar en la ruta, dirígete hacia el ${rumboTxt}, a ${formatDistSpoken(minDist)}`, "approach-route", 35000);
+          return;
+        }
+
+        // DENTRO DE LA RUTA: oculta la línea de aproximación y guía curva a curva
+        approachLine.setLatLngs([]);
         const nextIdx = Math.min(state.routePoints.length - 1, minIdx + 4);
         const nextPt = state.routePoints[nextIdx];
         const dNext = haversineM(state.lat, state.lng, nextPt[0], nextPt[1]);
@@ -980,6 +1057,7 @@
           speak(`En ${formatDistSpoken(dNext)}, curva a la ${dir}`, `trk-${dir}`, 22000);
         }
       } else {
+        approachLine.setLatLngs([]);
         iconEl.textContent = "🧭";
         distEl.textContent = Math.round(state.speed) + " km/h";
         textEl.textContent = "Carga un GPX o elige un bar para guiarte";
@@ -1007,11 +1085,11 @@
           const d = haversineM(state.lat, state.lng, p[0], p[1]);
           if (d < minDist) minDist = d;
         });
-        if (minDist > 80) {
-          showAlertBanner(`⚠️ Desvío de ruta (+${Math.round(minDist)} m)`, {
+        if (minDist > 150) {
+          showAlertBanner(`⚠️ Fuera de ruta (+${Math.round(minDist)} m)`, {
             danger: false, key: "offroute", durationMs: 5000, cooldownMs: 30000
           });
-          speak("Desvío de ruta", "offroute", 30000);
+          speak("Fuera de ruta", "offroute", 30000);
         }
       }
     }
@@ -1207,6 +1285,7 @@
         if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
         toast(`Ruta cargada (${allPoints.length} puntos)`);
         speak("Ruta cargada", "gpx-ok", 5000);
+        updateNavBanner();
       };
       reader.readAsText(file);
     };
@@ -1392,70 +1471,6 @@
       }
       toast("Alerta SOS desactivada");
       closeModal("modal-sos");
-    };
-
-    // ====== SIMULADOR DE RUTA (PRUEBAS EN PC) ======
-    let simTimer = null;
-    let simIdx = 0;
-
-    document.getElementById("btn-sim").onclick = function () {
-      if (simTimer) {
-        clearInterval(simTimer);
-        simTimer = null;
-        this.textContent = "▶️ Simular";
-        this.classList.remove("active");
-        toast("Simulación detenida");
-        return;
-      }
-      if (state.routePoints.length < 2) {
-        return toast("Carga primero un GPX para simular");
-      }
-
-      simIdx = 0;
-      let minD = Infinity;
-      state.routePoints.forEach((p, i) => {
-        const d = haversineM(state.lat, state.lng, p[0], p[1]);
-        if (d < minD) { minD = d; simIdx = i; }
-      });
-      if (minD > 3000) simIdx = 0;
-
-      if (!state.navMode) toggleNavMode(true);
-      this.textContent = "⏹️ Simular";
-      this.classList.add("active");
-      toast("Simulando ruta en PC...");
-
-      simTimer = setInterval(() => {
-        if (simIdx >= state.routePoints.length - 1) {
-          clearInterval(simTimer);
-          simTimer = null;
-          this.textContent = "▶️ Simular";
-          this.classList.remove("active");
-          speak("Fin de la ruta simulada", "sim-end", 0, true);
-          return;
-        }
-        const [lat1, lon1] = state.routePoints[simIdx];
-        const [lat2, lon2] = state.routePoints[simIdx + 1];
-        const stepM = haversineM(lat1, lon1, lat2, lon2);
-        const stepKm = stepM / 1000;
-
-        state.lat = lat2;
-        state.lng = lon2;
-        state.heading = bearingDeg(lat1, lon1, lat2, lon2);
-        state.speed = Math.min(110, Math.max(35, (stepM / 0.8) * 3.6));
-        state.totalDistKm += stepKm;
-        consumeDistanceKm(stepKm);
-
-        document.getElementById("speed-val").textContent = Math.round(state.speed);
-        document.getElementById("dist-val").textContent = `${state.totalDistKm.toFixed(1)} km`;
-        document.getElementById("heading-val").textContent = `↑ ${Math.round(state.heading)}°`;
-
-        myMarker.setLatLng([state.lat, state.lng]);
-        if (state.followMe) map.setView([state.lat, state.lng], 17.5, { animate: false });
-        applyNavTransform();
-        updateNavBanner();
-
-        simIdx += 2;
-      }, 800);
     };
   </script>
 </body>
