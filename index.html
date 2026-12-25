@@ -81,9 +81,7 @@
       pointer-events: none;
     }
 
-    .hud-top > * {
-      pointer-events: auto;
-    }
+    .hud-top > * { pointer-events: auto; }
 
     .speed-bar {
       display: flex;
@@ -98,11 +96,7 @@
       box-shadow: 0 8px 24px rgba(0,0,0,0.35);
     }
 
-    .speed-main {
-      display: flex;
-      align-items: baseline;
-      gap: 5px;
-    }
+    .speed-main { display: flex; align-items: baseline; gap: 5px; }
 
     .speed-val {
       font-size: 2.2rem;
@@ -112,11 +106,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .speed-unit {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
+    .speed-unit { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
 
     .hud-stats {
       display: flex;
@@ -126,22 +116,9 @@
       justify-content: flex-end;
     }
 
-    .stat-label {
-      font-size: 0.62rem;
-      color: var(--text-muted);
-      font-weight: 700;
-      letter-spacing: 0.04em;
-    }
-
-    .stat-val {
-      font-size: 0.86rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .stat-val.low-fuel {
-      color: var(--warn);
-    }
+    .stat-label { font-size: 0.62rem; color: var(--text-muted); font-weight: 700; letter-spacing: 0.04em; }
+    .stat-val { font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat-val.low-fuel { color: var(--warn); }
 
     #nav-banner {
       display: none;
@@ -156,31 +133,12 @@
       box-shadow: 0 10px 26px rgba(0,0,0,0.45);
     }
 
-    body.nav-mode #nav-banner {
-      display: flex;
-    }
+    body.nav-mode #nav-banner { display: flex; }
 
-    .nav-turn-info {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .nav-turn-icon {
-      font-size: 1.9rem;
-      line-height: 1;
-    }
-
-    .nav-turn-dist {
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: var(--accent);
-    }
-
-    .nav-turn-text {
-      font-size: 0.85rem;
-      color: #e4e4e7;
-    }
+    .nav-turn-info { display: flex; align-items: center; gap: 12px; }
+    .nav-turn-icon { font-size: 1.9rem; line-height: 1; }
+    .nav-turn-dist { font-size: 1.25rem; font-weight: 800; color: var(--accent); }
+    .nav-turn-text { font-size: 0.85rem; color: #e4e4e7; }
 
     .btn-exit-nav {
       background: var(--danger);
@@ -208,10 +166,7 @@
       cursor: pointer;
     }
 
-    #alert-banner.danger {
-      background: var(--danger);
-      color: #fff;
-    }
+    #alert-banner.danger { background: var(--danger); color: #fff; }
 
     .quick-row {
       display: flex;
@@ -221,11 +176,7 @@
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
 
-    .quick-row.hidden-ui {
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(-10px);
-    }
+    .quick-row.hidden-ui { opacity: 0; pointer-events: none; transform: translateY(-10px); }
 
     .chip-btn {
       flex: 0 0 auto;
@@ -243,17 +194,8 @@
       backdrop-filter: blur(8px);
     }
 
-    .chip-btn.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-    }
-
-    .chip-btn.warn {
-      background: var(--warn);
-      color: #111;
-      border-color: var(--warn);
-    }
+    .chip-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .chip-btn.warn { background: var(--warn); color: #111; border-color: var(--warn); }
 
     .bottom-bar {
       position: fixed;
@@ -267,11 +209,7 @@
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
 
-    .bottom-bar.hidden-ui {
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(24px);
-    }
+    .bottom-bar.hidden-ui { opacity: 0; pointer-events: none; transform: translateY(24px); }
 
     .nav-btn {
       background: var(--bg-card);
@@ -291,39 +229,14 @@
       box-shadow: 0 6px 18px rgba(0,0,0,0.35);
     }
 
-    .nav-btn .ico {
-      font-size: 1.25rem;
-      line-height: 1;
-    }
-
-    .nav-btn.primary {
-      background: var(--accent-blue);
-      color: #fff;
-      border-color: transparent;
-    }
-
-    .nav-btn.sos {
-      background: var(--danger);
-      color: #fff;
-      border-color: transparent;
-    }
-
-    .nav-btn.recording {
-      background: #dc2626;
-      color: #fff;
-      animation: pulse 1.2s infinite;
-    }
-
-    .nav-btn.nav-active {
-      background: var(--ok);
-      color: #0b140d;
-      border-color: transparent;
-    }
+    .nav-btn .ico { font-size: 1.25rem; line-height: 1; }
+    .nav-btn.primary { background: var(--accent-blue); color: #fff; border-color: transparent; }
+    .nav-btn.sos { background: var(--danger); color: #fff; border-color: transparent; }
+    .nav-btn.recording { background: #dc2626; color: #fff; animation: pulse 1.2s infinite; }
+    .nav-btn.nav-active { background: var(--ok); color: #0b140d; border-color: transparent; }
 
     body.family-mode #btn-record,
-    body.family-mode #btn-fuel {
-      display: none;
-    }
+    body.family-mode #btn-fuel { display: none; }
 
     @keyframes pulse {
       0%, 100% { opacity: 1; }
@@ -341,9 +254,7 @@
       padding: 12px;
     }
 
-    .modal-backdrop.open {
-      display: flex;
-    }
+    .modal-backdrop.open { display: flex; }
 
     .modal-card {
       width: 100%;
@@ -360,29 +271,11 @@
       gap: 10px;
     }
 
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h3 { font-size: 1.1rem; }
+    .close-btn { background: transparent; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
 
-    .modal-header h3 {
-      font-size: 1.1rem;
-    }
-
-    .close-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 1.5rem;
-      cursor: pointer;
-    }
-
-    label {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      font-weight: 700;
-    }
+    label { font-size: 0.8rem; color: var(--text-muted); font-weight: 700; }
 
     input[type="text"], input[type="number"], textarea, select {
       width: 100%;
@@ -397,22 +290,10 @@
     body.light-theme input[type="text"],
     body.light-theme input[type="number"],
     body.light-theme textarea,
-    body.light-theme select {
-      background: #f4f4f5;
-      color: #18181b;
-    }
+    body.light-theme select { background: #f4f4f5; color: #18181b; }
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
     .fuel-summary {
       background: rgba(255,255,255,0.05);
@@ -424,19 +305,9 @@
       align-items: center;
     }
 
-    .fuel-range-val {
-      font-size: 1.5rem;
-      font-weight: 800;
-      color: var(--accent);
-    }
+    .fuel-range-val { font-size: 1.5rem; font-weight: 800; color: var(--accent); }
 
-    .log-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 4px;
-    }
-
+    .log-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
     .log-row {
       display: flex;
       justify-content: space-between;
@@ -470,11 +341,7 @@
       font-size: 0.85rem;
     }
 
-    .group-avg-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    .group-avg-row { display: flex; justify-content: space-between; gap: 8px; }
 
     .tilt-box {
       background: rgba(255,255,255,0.05);
@@ -487,28 +354,12 @@
       gap: 6px;
     }
 
-    .tilt-angle {
-      font-size: 2.3rem;
-      font-weight: 800;
-      color: var(--accent);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .tilt-bar-track {
-      position: relative;
-      height: 12px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.12);
-      overflow: hidden;
-    }
-
+    .tilt-angle { font-size: 2.3rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .tilt-bar-track { position: relative; height: 12px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
     .tilt-bar-fill {
       position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 14px;
-      margin-left: -7px;
-      left: 50%;
+      top: 0; bottom: 0;
+      width: 14px; margin-left: -7px; left: 50%;
       border-radius: 999px;
       background: var(--ok);
       transition: left 0.12s linear, background 0.12s linear;
@@ -526,36 +377,12 @@
       color: #fff;
     }
 
-    .action-btn.secondary {
-      background: rgba(255,255,255,0.12);
-      color: var(--text-main);
-    }
+    .action-btn.secondary { background: rgba(255,255,255,0.12); color: var(--text-main); }
+    .action-btn.ok { background: var(--ok); color: #09150b; }
+    .action-btn.danger { background: var(--danger); color: #fff; }
 
-    .action-btn.ok {
-      background: var(--ok);
-      color: #09150b;
-    }
-
-    .action-btn.danger {
-      background: var(--danger);
-      color: #fff;
-    }
-
-    .spot-item {
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .spot-links {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
+    .spot-item { border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .spot-links { display: flex; gap: 6px; flex-wrap: wrap; }
     .spot-links a, .spot-links button {
       flex: 1 1 30%;
       text-align: center;
@@ -589,21 +416,8 @@
       white-space: nowrap;
     }
 
-    .rider-arrow-wrap {
-      width: 46px;
-      height: 46px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .rider-arrow {
-      width: 36px;
-      height: 36px;
-      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.65));
-      transition: transform 0.25s linear;
-    }
-
+    .rider-arrow-wrap { width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; }
+    .rider-arrow { width: 36px; height: 36px; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.65)); transition: transform 0.25s linear; }
     .leaflet-control-attribution { display: none !important; }
   </style>
 </head>
@@ -620,26 +434,11 @@
         <span class="speed-unit">KM/H</span>
       </div>
       <div class="hud-stats">
-        <div>
-          <div class="stat-label">MÁX</div>
-          <div class="stat-val" id="max-speed-val">0</div>
-        </div>
-        <div>
-          <div class="stat-label">MED</div>
-          <div class="stat-val" id="avg-speed-val">0</div>
-        </div>
-        <div>
-          <div class="stat-label">INCL.</div>
-          <div class="stat-val" id="tilt-hud-val">0°</div>
-        </div>
-        <div>
-          <div class="stat-label">AUT.</div>
-          <div class="stat-val" id="fuel-val">-- km</div>
-        </div>
-        <div>
-          <div class="stat-label">DIST.</div>
-          <div class="stat-val" id="dist-val">0.0 km</div>
-        </div>
+        <div><div class="stat-label">MÁX</div><div class="stat-val" id="max-speed-val">0</div></div>
+        <div><div class="stat-label">MED</div><div class="stat-val" id="avg-speed-val">0</div></div>
+        <div><div class="stat-label">INCL.</div><div class="stat-val" id="tilt-hud-val">0°</div></div>
+        <div><div class="stat-label">AUT.</div><div class="stat-val" id="fuel-val">-- km</div></div>
+        <div><div class="stat-label">DIST.</div><div class="stat-val" id="dist-val">0.0 km</div></div>
       </div>
     </div>
 
@@ -692,9 +491,7 @@
       <div class="tilt-box">
         <div style="font-size:0.78rem;color:var(--text-muted);" id="tilt-dir-label">Centrado (0°)</div>
         <div class="tilt-angle" id="tilt-modal-val">0°</div>
-        <div class="tilt-bar-track">
-          <div class="tilt-bar-fill" id="tilt-bar"></div>
-        </div>
+        <div class="tilt-bar-track"><div class="tilt-bar-fill" id="tilt-bar"></div></div>
         <div style="font-size:0.76rem;color:var(--text-muted);" id="tilt-status">
           Coloca el móvil en el soporte (con su inclinación de lectura) y calibra 0° en recta.
         </div>
@@ -708,18 +505,9 @@
       </select>
 
       <div class="grid-3">
-        <div class="fuel-summary" style="flex-direction:column;gap:2px;">
-          <span style="font-size:0.7rem;color:var(--text-muted);">V. MÁX</span>
-          <strong id="modal-max-speed">0 km/h</strong>
-        </div>
-        <div class="fuel-summary" style="flex-direction:column;gap:2px;">
-          <span style="font-size:0.7rem;color:var(--text-muted);">V. MEDIA</span>
-          <strong id="modal-avg-speed">0 km/h</strong>
-        </div>
-        <div class="fuel-summary" style="flex-direction:column;gap:2px;">
-          <span style="font-size:0.7rem;color:var(--text-muted);">PICO INCL.</span>
-          <strong id="modal-max-tilt">0°</strong>
-        </div>
+        <div class="fuel-summary" style="flex-direction:column;gap:2px;"><span style="font-size:0.7rem;color:var(--text-muted);">V. MÁX</span><strong id="modal-max-speed">0 km/h</strong></div>
+        <div class="fuel-summary" style="flex-direction:column;gap:2px;"><span style="font-size:0.7rem;color:var(--text-muted);">V. MEDIA</span><strong id="modal-avg-speed">0 km/h</strong></div>
+        <div class="fuel-summary" style="flex-direction:column;gap:2px;"><span style="font-size:0.7rem;color:var(--text-muted);">PICO INCL.</span><strong id="modal-max-tilt">0°</strong></div>
       </div>
 
       <button class="action-btn ok" id="btn-calibrate-tilt">🎯 Calibrar 0° en la moto</button>
@@ -727,7 +515,7 @@
     </div>
   </div>
 
-  <!-- MODAL CONSUMO DE COMBUSTIBLE -->
+  <!-- MODAL CONSUMO -->
   <div class="modal-backdrop" id="modal-fuel">
     <div class="modal-card">
       <div class="modal-header">
@@ -747,25 +535,13 @@
       <input type="text" id="fuel-model" placeholder="Ej. Yamaha XJ900S Diversion" />
 
       <div class="grid-2">
-        <div>
-          <label>Consumo medio (L/100 km)</label>
-          <input type="number" id="fuel-avg" step="0.1" min="1" max="20" placeholder="5.5" />
-        </div>
-        <div>
-          <label>Capacidad depósito (L)</label>
-          <input type="number" id="fuel-tank" step="0.5" min="2" max="50" placeholder="24" />
-        </div>
+        <div><label>Consumo medio (L/100 km)</label><input type="number" id="fuel-avg" step="0.1" min="1" max="20" /></div>
+        <div><label>Capacidad depósito (L)</label><input type="number" id="fuel-tank" step="0.5" min="2" max="50" /></div>
       </div>
 
       <div class="grid-2">
-        <div>
-          <label>Litros actuales (L)</label>
-          <input type="number" id="fuel-current" step="0.1" min="0" max="50" placeholder="24" />
-        </div>
-        <div>
-          <label>Aviso autonomía (km)</label>
-          <input type="number" id="fuel-warn-km" step="5" min="15" max="150" placeholder="55" />
-        </div>
+        <div><label>Litros actuales (L)</label><input type="number" id="fuel-current" step="0.1" min="0" max="50" /></div>
+        <div><label>Aviso autonomía (km)</label><input type="number" id="fuel-warn-km" step="5" min="15" max="150" /></div>
       </div>
 
       <button class="action-btn" id="btn-save-fuel">Guardar configuración</button>
@@ -773,14 +549,8 @@
       <hr style="border:none;border-top:1px solid var(--border);margin:4px 0;" />
       <label>Registro de repostajes (calcula media inicial)</label>
       <div class="grid-2">
-        <div>
-          <label>Litros repostados (L)</label>
-          <input type="number" id="refill-liters" step="0.1" min="0.5" max="60" placeholder="Ej. 14.5" />
-        </div>
-        <div>
-          <label>Km tramo (vacío = desde último)</label>
-          <input type="number" id="refill-km" step="1" min="1" max="2000" placeholder="Auto" />
-        </div>
+        <div><label>Litros repostados (L)</label><input type="number" id="refill-liters" step="0.1" min="0.5" max="60" placeholder="Ej. 14.5" /></div>
+        <div><label>Km tramo (vacío = auto)</label><input type="number" id="refill-km" step="1" min="1" max="2000" placeholder="Auto" /></div>
       </div>
       <button class="action-btn ok" id="btn-refill-full">⛽ Registrar repostaje (llenar y recalcular)</button>
       <div class="log-list" id="fuel-history-list"></div>
@@ -806,7 +576,7 @@
     </div>
   </div>
 
-  <!-- MODAL BARES Y SITIOS -->
+  <!-- MODAL BARES -->
   <div class="modal-backdrop" id="modal-spots">
     <div class="modal-card">
       <div class="modal-header">
@@ -866,21 +636,23 @@
     const savedAxisMode = localStorage.getItem("mr_tilt_axis") || "auto";
     const urlParams = new URLSearchParams(location.search);
 
+    const deviceId = localStorage.getItem("mr_device_id") || ("dev_" + Math.random().toString(36).slice(2, 10));
+    localStorage.setItem("mr_device_id", deviceId);
+
+    const userId = localStorage.getItem("mr_uid") || ("u_" + Math.random().toString(36).slice(2, 10));
+    localStorage.setItem("mr_uid", userId);
+
     const state = {
-      userId: localStorage.getItem("mr_uid") || ("u_" + Math.random().toString(36).slice(2, 10)),
+      deviceId,
+      userId,
       userName: localStorage.getItem("mr_name") || "Piloto",
-      roomId: urlParams.get("room") || localStorage.getItem("mr_room") || "",
+      roomId: (urlParams.get("room") || localStorage.getItem("mr_room") || "").trim().toLowerCase(),
       familyMode: urlParams.get("family") === "1",
       familyUid: urlParams.get("uid") || "",
-      lat: 40.8126,
-      lng: 0.5216,
-      speed: 0,
-      alt: 0,
-      heading: 0,
+      lat: 40.8126, lng: 0.5216, speed: 0, alt: 0, heading: 0,
       totalDistKm: 0,
       lastRefillDistKm: Number(localStorage.getItem("mr_refill_dist") || 0),
-      lastPos: null,
-      lastGpsAt: null,
+      lastPos: null, lastGpsAt: null,
       telemetry: savedTelemetry || { maxSpeedKmh: 0, movingDistKm: 0, movingTimeMs: 0, maxTiltDeg: 0 },
       tilt: {
         rawGamma: 0, rawBeta: 0,
@@ -890,11 +662,9 @@
         axisMode: ["auto", "vertical", "horizontal"].includes(savedAxisMode) ? savedAxisMode : "auto",
         angleDeg: 0, hasSensor: false
       },
-      followMe: true,
-      navMode: false,
+      followMe: true, navMode: false,
       voiceEnabled: localStorage.getItem("mr_voice") !== "0",
-      voiceUnlocked: false,
-      lastSpokenKey: "", lastSpokenAt: 0,
+      voiceUnlocked: false, lastSpokenKey: "", lastSpokenAt: 0,
       recording: false, recordedPoints: [],
       routePoints: [], targetPoint: null,
       roadLink: { key: "", coords: [], steps: [], distanceM: 0, fetchedAt: 0, lastOrigin: null, pending: false },
@@ -908,7 +678,6 @@
       lastAlertKey: "", lastAlertAt: 0, lastSync: 0,
       unsubMembers: null, unsubSpots: null
     };
-    localStorage.setItem("mr_uid", state.userId);
 
     if (state.familyMode) {
       document.body.classList.add("family-mode");
@@ -1055,17 +824,15 @@
     // ====== CONSUMO, HISTORIAL Y AUTONOMÍA ======
     function getRangeKm() {
       const avg = Number(state.fuel.avgL100) || 5.5;
-      const cur = Math.max(0, Number(state.fuel.currentL) || 0);
-      return (cur / avg) * 100;
+      return (Math.max(0, Number(state.fuel.currentL) || 0) / avg) * 100;
     }
 
     function recalculateInitialAvgFromLogs() {
       if (!state.fuelLogs.length) return;
       const totalL = state.fuelLogs.reduce((acc, r) => acc + (Number(r.liters) || 0), 0);
       const totalKm = state.fuelLogs.reduce((acc, r) => acc + (Number(r.km) || 0), 0);
-      if (totalKm > 0 && totalL > 0) {
-        state.fuel.avgL100 = Number(((totalL / totalKm) * 100).toFixed(1));
-      } else {
+      if (totalKm > 0 && totalL > 0) state.fuel.avgL100 = Number(((totalL / totalKm) * 100).toFixed(1));
+      else {
         const avg = state.fuelLogs.reduce((acc, r) => acc + (Number(r.avgL100) || 0), 0) / state.fuelLogs.length;
         if (avg > 0) state.fuel.avgL100 = Number(avg.toFixed(1));
       }
@@ -1082,35 +849,40 @@
         const realIdx = state.fuelLogs.length - 1 - revIdx;
         const row = document.createElement("div");
         row.className = "log-row";
-        row.innerHTML = `
-          <div><strong>${Number(entry.avgL100).toFixed(1)} L/100</strong> · ${Number(entry.liters).toFixed(1)} L · ${Math.round(entry.km)} km</div>
-          <button class="log-del">Borrar</button>`;
+        row.innerHTML = `<div><strong>${Number(entry.avgL100).toFixed(1)} L/100</strong> · ${Number(entry.liters).toFixed(1)} L · ${Math.round(entry.km)} km</div><button class="log-del">Borrar</button>`;
         row.querySelector(".log-del").onclick = () => {
           state.fuelLogs.splice(realIdx, 1);
           localStorage.setItem("mr_fuel_logs", JSON.stringify(state.fuelLogs));
           recalculateInitialAvgFromLogs();
-          updateFuelUI(false);
-          renderFuelLogs();
-          document.getElementById("fuel-avg").value = state.fuel.avgL100;
+          updateFuelUI(false); renderFuelLogs();
+          document.getElementById("fuel-avg").value = Number(state.fuel.avgL100).toFixed(1);
+          pushMyAvgToRoom(true); renderGroupConsumptions();
         };
         list.appendChild(row);
       });
     }
 
-    function pushMyAvgToRoom(force = false) {
+    function memberRef(roomId = state.roomId) {
+      return db.collection("rooms").doc(roomId).collection("members").doc(state.userId);
+    }
+
+    function pushMyAvgToRoom(force = false, sos = false) {
       if (!db || !state.roomId || state.familyMode) return;
       const now = Date.now();
       if (!force && now - state.lastSync < 3500) return;
       state.lastSync = now;
-      db.collection("rooms").doc(state.roomId).collection("members").doc(state.userId).set({
+      const payload = {
         name: state.userName,
+        deviceId: state.deviceId,
         lat: state.lat,
         lng: state.lng,
         speed: Math.round(state.speed),
         heading: Math.round(state.heading),
         avgL100: Number(Number(state.fuel.avgL100 || 5.5).toFixed(1)),
         updatedAt: now
-      }, { merge: true }).catch(() => {});
+      };
+      if (sos) payload.sos = true;
+      memberRef().set(payload, { merge: true }).catch(() => {});
     }
 
     function updateFuelUI(checkThreshold = true) {
@@ -1145,6 +917,7 @@
     }
     updateFuelUI(false);
 
+    // ====== VOZ UI & GEO ======
     function syncVoiceButton() {
       const btn = document.getElementById("btn-voice");
       btn.textContent = state.voiceEnabled ? "🔊 Voz" : "🔇 Voz";
@@ -1324,8 +1097,17 @@
       }, err => console.warn("GPS error:", err.message), { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
     }
 
-    function removeMemberMarker(id) { state.membersData.delete(id); const mk = state.memberMarkers.get(id); if (mk) { map.removeLayer(mk); state.memberMarkers.delete(id); } }
-    function clearRoomMarkers() { [...state.memberMarkers.keys()].forEach(removeMemberMarker); state.membersData.clear(); }
+    // ====== SALA Y ANTI-DUPLICADOS ======
+    function removeMemberMarker(id) {
+      state.membersData.delete(id);
+      const mk = state.memberMarkers.get(id);
+      if (mk) { map.removeLayer(mk); state.memberMarkers.delete(id); }
+    }
+
+    function clearRoomMarkers() {
+      [...state.memberMarkers.keys()].forEach(removeMemberMarker);
+      state.membersData.clear();
+    }
 
     function renderGroupConsumptions() {
       const box = document.getElementById("group-consumptions");
@@ -1352,14 +1134,40 @@
 
     function pruneStaleMembers() {
       const now = Date.now(); let changed = false;
-      [...state.membersData.entries()].forEach(([id, data]) => { if (!data?.updatedAt || (now - Number(data.updatedAt)) > STALE_MEMBER_MS) { removeMemberMarker(id); changed = true; } });
+      [...state.membersData.entries()].forEach(([id, data]) => {
+        if (!data?.updatedAt || (now - Number(data.updatedAt)) > STALE_MEMBER_MS) { removeMemberMarker(id); changed = true; }
+      });
       if (changed) { updateGroupStatusText(); checkAlerts(); }
+    }
+
+    function findDuplicateMarkerId(id, data) {
+      const normName = (data?.name || "").trim().toLowerCase();
+      for (const [existingId, existingData] of state.membersData.entries()) {
+        if (existingId === id) continue;
+        const sameDevice = data?.deviceId && existingData?.deviceId && data.deviceId === existingData.deviceId;
+        const sameName = normName && (existingData?.name || "").trim().toLowerCase() === normName;
+        if (sameDevice || sameName) {
+          const currTs = Number(data?.updatedAt || 0);
+          const prevTs = Number(existingData?.updatedAt || 0);
+          return currTs >= prevTs ? existingId : id;
+        }
+      }
+      return null;
     }
 
     function upsertMemberMarker(id, data) {
       if (!data || typeof data.lat !== "number" || typeof data.lng !== "number") return;
       const now = Date.now();
       if (!data.updatedAt || (now - Number(data.updatedAt)) > STALE_MEMBER_MS) { removeMemberMarker(id); return; }
+
+      const dupId = findDuplicateMarkerId(id, data);
+      if (dupId && dupId !== id) {
+        removeMemberMarker(dupId);
+        if (db && state.roomId && !state.familyMode) {
+          db.collection("rooms").doc(state.roomId).collection("members").doc(dupId).delete().catch(() => {});
+        }
+      }
+
       state.membersData.set(id, data);
       if (state.familyMode) {
         state.lat = data.lat; state.lng = data.lng; state.speed = data.speed || 0; state.heading = data.heading || 0;
@@ -1371,10 +1179,29 @@
       else { const mk = L.circleMarker([data.lat, data.lng], { radius: 9, color: "#fff", weight: 2, fillColor, fillOpacity: 1 }).addTo(map).bindTooltip(data.name || "Moto", { permanent: true, direction: "top" }); state.memberMarkers.set(id, mk); }
     }
 
+    async function cleanupMyDuplicatesInRoom(roomId) {
+      if (!db || !roomId || state.familyMode) return;
+      try {
+        const snap = await db.collection("rooms").doc(roomId).collection("members").get();
+        const normName = (state.userName || "").trim().toLowerCase();
+        const deletes = [];
+        snap.forEach(doc => {
+          if (doc.id === state.userId) return;
+          const d = doc.data() || {};
+          const sameDevice = d.deviceId && d.deviceId === state.deviceId;
+          const sameName = normName && (d.name || "").trim().toLowerCase() === normName;
+          if (sameDevice || sameName) deletes.push(doc.ref.delete().catch(() => {}));
+        });
+        await Promise.all(deletes);
+      } catch (e) {}
+    }
+
     function subscribeRoom(roomId) {
       if (!db || !roomId) return;
       if (state.unsubMembers) { state.unsubMembers(); state.unsubMembers = null; }
       clearRoomMarkers();
+      cleanupMyDuplicatesInRoom(roomId);
+
       state.unsubMembers = db.collection("rooms").doc(roomId).collection("members").onSnapshot(snap => {
         snap.docChanges().forEach(ch => {
           const id = ch.doc.id;
@@ -1388,18 +1215,19 @@
     }
 
     setInterval(pruneStaleMembers, 20000);
-    window.addEventListener("pagehide", () => { if (db && state.roomId && !state.familyMode) db.collection("rooms").doc(state.roomId).collection("members").doc(state.userId).delete().catch(() => {}); });
+    window.addEventListener("pagehide", () => { if (db && state.roomId && !state.familyMode) memberRef().delete().catch(() => {}); });
 
     async function leaveRoom() {
       const prevRoom = state.roomId;
       if (state.unsubMembers) { state.unsubMembers(); state.unsubMembers = null; }
       clearRoomMarkers();
-      if (db && prevRoom && !state.familyMode) await db.collection("rooms").doc(prevRoom).collection("members").doc(state.userId).delete().catch(() => {});
+      if (db && prevRoom && !state.familyMode) await memberRef(prevRoom).delete().catch(() => {});
       state.roomId = ""; localStorage.removeItem("mr_room"); document.getElementById("input-room").value = "";
       document.getElementById("group-status").textContent = "Has salido de la sala."; document.getElementById("group-consumptions").innerHTML = "";
       toast("Has salido de la sala");
     }
 
+    // ====== BARES ======
     async function deleteSpot(index) {
       const spot = state.spots[index]; if (!spot) return;
       state.spots.splice(index, 1); localStorage.setItem("mr_spots", JSON.stringify(state.spots)); renderSpots();
@@ -1429,9 +1257,10 @@
       });
     }
 
-    if (state.roomId) subscribeRoom(state.roomId);
+    if (state.roomId) { subscribeRoom(state.roomId); pushMyAvgToRoom(true); }
     subscribeSpots();
 
+    // ====== EVENTOS UI ======
     document.getElementById("btn-tilt").onclick = async () => { await enableOrientationSensor(); document.getElementById("tilt-axis-mode").value = state.tilt.axisMode; updateTelemetryUI(); openModal("modal-tilt"); };
     document.getElementById("tilt-axis-mode").onchange = (e) => { state.tilt.axisMode = e.target.value; localStorage.setItem("mr_tilt_axis", state.tilt.axisMode); state.tilt.angleDeg = 0; updateTelemetryUI(); };
     document.getElementById("btn-calibrate-tilt").onclick = async () => {
@@ -1501,8 +1330,7 @@
       document.getElementById("fuel-tank").value = Number(state.fuel.tankL || 20).toFixed(1);
       document.getElementById("fuel-current").value = Number(state.fuel.currentL).toFixed(1);
       document.getElementById("fuel-warn-km").value = state.fuel.warnKm || 55;
-      document.getElementById("refill-liters").value = "";
-      document.getElementById("refill-km").value = "";
+      document.getElementById("refill-liters").value = ""; document.getElementById("refill-km").value = "";
       renderFuelLogs(); updateFuelUI(false); openModal("modal-fuel");
     };
 
@@ -1565,7 +1393,7 @@
       state.userName = document.getElementById("input-name").value.trim() || "Piloto";
       state.roomId = document.getElementById("input-room").value.trim().toLowerCase();
       localStorage.setItem("mr_name", state.userName); localStorage.setItem("mr_room", state.roomId);
-      if (db && prevRoom && prevRoom !== state.roomId && !state.familyMode) await db.collection("rooms").doc(prevRoom).collection("members").doc(state.userId).delete().catch(() => {});
+      if (db && prevRoom && prevRoom !== state.roomId && !state.familyMode) await memberRef(prevRoom).delete().catch(() => {});
       if (state.roomId) { subscribeRoom(state.roomId); pushMyAvgToRoom(true); renderGroupConsumptions(); toast(`Conectado a sala "${state.roomId}"`); }
       closeModal("modal-group");
     };
@@ -1588,12 +1416,12 @@
     };
 
     document.getElementById("btn-send-sos").onclick = async () => {
-      if (db && state.roomId) await db.collection("rooms").doc(state.roomId).collection("members").doc(state.userId).set({ name: state.userName, lat: state.lat, lng: state.lng, avgL100: Number(Number(state.fuel.avgL100 || 5.5).toFixed(1)), sos: true, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+      pushMyAvgToRoom(true, true);
       toast("🚨 SOS enviado al grupo"); speak("Alerta SOS enviada al grupo", "sos-sent", 0, true); closeModal("modal-sos");
     };
 
     document.getElementById("btn-clear-sos").onclick = async () => {
-      if (db && state.roomId) await db.collection("rooms").doc(state.roomId).collection("members").doc(state.userId).set({ sos: false, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+      if (db && state.roomId) await memberRef().set({ sos: false, updatedAt: Date.now() }, { merge: true }).catch(() => {});
       toast("Alerta SOS desactivada"); closeModal("modal-sos");
     };
 
