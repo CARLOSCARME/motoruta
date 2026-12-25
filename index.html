@@ -317,6 +317,13 @@
       border-color: transparent;
     }
 
+    body.family-mode #btn-record,
+    body.family-mode #btn-sos,
+    body.family-mode #btn-group,
+    body.family-mode #btn-fuel {
+      display: none;
+    }
+
     @keyframes pulse {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.65; }
@@ -631,7 +638,8 @@
       <label>Código de sala</label>
       <input type="text" id="input-room" placeholder="Ej. tocatsdegas" />
       <button class="action-btn" id="btn-join-room">Entrar / Guardar sala</button>
-      <button class="action-btn secondary" id="btn-copy-family">📋 Copiar enlace Modo Familia</button>
+      <button class="action-btn secondary" id="btn-copy-family">📋 Copiar enlace Familia (solo mi moto)</button>
+      <button class="action-btn danger" id="btn-leave-room">Salir de la sala</button>
       <div id="group-status" style="font-size:0.85rem;color:var(--text-muted);"></div>
     </div>
   </div>
@@ -689,12 +697,14 @@
     }
 
     const savedFuel = JSON.parse(localStorage.getItem("mr_fuel") || "null");
+    const urlParams = new URLSearchParams(location.search);
 
     const state = {
       userId: localStorage.getItem("mr_uid") || ("u_" + Math.random().toString(36).slice(2, 10)),
       userName: localStorage.getItem("mr_name") || "Piloto",
-      roomId: new URLSearchParams(location.search).get("room") || localStorage.getItem("mr_room") || "",
-      familyMode: new URLSearchParams(location.search).get("family") === "1",
+      roomId: urlParams.get("room") || localStorage.getItem("mr_room") || "",
+      familyMode: urlParams.get("family") === "1",
+      familyUid: urlParams.get("uid") || "",
       lat: 40.8126,
       lng: 0.5216,
       speed: 0,
@@ -744,6 +754,11 @@
     };
     localStorage.setItem("mr_uid", state.userId);
 
+    if (state.familyMode) {
+      document.body.classList.add("family-mode");
+      state.followMe = false;
+    }
+
     const map = L.map("map", { zoomControl: false, attributionControl: false }).setView([state.lat, state.lng], 13);
 
     const esriStreetLayer = L.tileLayer(
@@ -781,7 +796,8 @@
       });
     }
 
-    const myMarker = L.marker([state.lat, state.lng], { icon: createArrowIcon() }).addTo(map);
+    const myMarker = L.marker([state.lat, state.lng], { icon: createArrowIcon() });
+    if (!state.familyMode) myMarker.addTo(map);
 
     function toast(msg, ms = 2400) {
       const el = document.getElementById("toast");
@@ -812,9 +828,8 @@
       clearTimeout(state.alertTimer);
     };
 
-    // ====== VOZ MÓVIL + RESPALDO AUDIO ======
+    // ====== VOZ MÓVIL ======
     let cachedEsVoice = null;
-    let audioCtx = null;
 
     function loadSpanishVoice() {
       if (!("speechSynthesis" in window)) return;
@@ -829,40 +844,16 @@
       window.speechSynthesis.onvoiceschanged = loadSpanishVoice;
     }
 
-    function playBeep(freq = 660, durationMs = 140) {
-      try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        if (!audioCtx) audioCtx = new Ctx();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = freq;
-        gain.gain.value = 0.08;
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + durationMs / 1000);
-      } catch (e) {}
-    }
-
     function unlockVoice() {
-      if ("speechSynthesis" in window) {
-        try {
-          window.speechSynthesis.resume();
-          if (!state.voiceUnlocked) {
-            state.voiceUnlocked = true;
-            const u = new SpeechSynthesisUtterance(" ");
-            u.volume = 0.01;
-            window.speechSynthesis.speak(u);
-          }
-        } catch (e) {}
-      }
+      if (!("speechSynthesis" in window)) return;
       try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx && !audioCtx) audioCtx = new Ctx();
-        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        window.speechSynthesis.resume();
+        if (!state.voiceUnlocked) {
+          state.voiceUnlocked = true;
+          const u = new SpeechSynthesisUtterance(" ");
+          u.volume = 0.01;
+          window.speechSynthesis.speak(u);
+        }
       } catch (e) {}
     }
 
@@ -876,24 +867,26 @@
       state.lastSpokenKey = key || text;
       state.lastSpokenAt = now;
 
-      let spoke = false;
-      if ("speechSynthesis" in window) {
-        try {
-          loadSpanishVoice();
-          window.speechSynthesis.resume();
-          const utt = new SpeechSynthesisUtterance(text);
-          utt.lang = "es-ES";
-          if (cachedEsVoice) utt.voice = cachedEsVoice;
-          utt.volume = 1;
-          utt.rate = 1.02;
-          utt.onerror = () => playBeep(520, 180);
-          window.speechSynthesis.speak(utt);
-          spoke = true;
-        } catch (e) {
-          spoke = false;
-        }
+      if (!("speechSynthesis" in window)) {
+        if (force) toast("Este navegador no soporta voz TTS");
+        return;
       }
-      if (!spoke) playBeep(580, 160);
+      try {
+        loadSpanishVoice();
+        window.speechSynthesis.resume();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = "es-ES";
+        if (cachedEsVoice) utt.voice = cachedEsVoice;
+        utt.volume = 1;
+        utt.rate = 1.02;
+        utt.onerror = (ev) => {
+          const err = ev && ev.error ? ev.error : "error";
+          if (force) toast(`TTS sin voz (${err})`);
+        };
+        window.speechSynthesis.speak(utt);
+      } catch (e) {
+        if (force) toast("No se pudo iniciar la voz TTS");
+      }
     }
 
     // ====== CONSUMO Y AUTONOMÍA ======
@@ -921,7 +914,7 @@
 
       localStorage.setItem("mr_fuel", JSON.stringify(state.fuel));
 
-      if (checkThreshold && isLow && !state.fuelAlertSpoken) {
+      if (checkThreshold && isLow && !state.fuelAlertSpoken && !state.familyMode) {
         state.fuelAlertSpoken = true;
         const msg = `⛽ Reserva: autonomía de ${Math.round(rangeKm)} km`;
         showAlertBanner(msg, { danger: false, key: "low-fuel", durationMs: 6500, cooldownMs: 120000 });
@@ -932,7 +925,7 @@
     }
 
     function consumeDistanceKm(km) {
-      if (km <= 0) return;
+      if (km <= 0 || state.familyMode) return;
       const avg = Number(state.fuel.avgL100) || 5.5;
       const usedL = (km / 100) * avg;
       state.fuel.currentL = Math.max(0, Number(state.fuel.currentL) - usedL);
@@ -954,8 +947,9 @@
       localStorage.setItem("mr_voice", state.voiceEnabled ? "1" : "0");
       syncVoiceButton();
       if (state.voiceEnabled) {
-        const voices = ("speechSynthesis" in window) ? window.speechSynthesis.getVoices().length : 0;
-        toast(voices ? "Voz activa" : "Voz activa (si no habla, revisa TTS del móvil)");
+        const voices = ("speechSynthesis" in window) ? window.speechSynthesis.getVoices() : [];
+        const hasEs = voices.some(v => v.lang && v.lang.toLowerCase().startsWith("es"));
+        toast(hasEs ? "Probando voz..." : "Sin voz en español en el navegador");
         speak("Indicaciones por voz activadas", "voice-on", 0, true);
       } else {
         toast("Voz desactivada");
@@ -1102,7 +1096,6 @@
       const textEl = document.getElementById("nav-text");
       const iconEl = document.getElementById("nav-icon");
 
-      // Destino directo (ej. un bar) -> ruta por calles
       if (state.targetPoint) {
         const key = `spot:${state.targetPoint.lat.toFixed(4)},${state.targetPoint.lng.toFixed(4)}`;
         fetchRoadLink(state.targetPoint.lat, state.targetPoint.lng, key);
@@ -1125,7 +1118,6 @@
         return;
       }
 
-      // Ruta GPX cargada
       if (state.routePoints.length > 1) {
         let minIdx = 0;
         let minDist = Infinity;
@@ -1134,7 +1126,6 @@
           if (d < minDist) { minDist = d; minIdx = i; }
         });
 
-        // Lejos del GPX (> 150 m): enlaza por carretera hasta el punto más cercano del track
         if (minDist > 150) {
           const entryPt = state.routePoints[minIdx];
           const key = `gpx:${entryPt[0].toFixed(4)},${entryPt[1].toFixed(4)}`;
@@ -1149,13 +1140,10 @@
           distEl.textContent = linkDist > 1000 ? (linkDist / 1000).toFixed(1) + " km" : Math.round(linkDist) + " m";
           textEl.textContent = stepInfo ? `Enlace GPX: ${stepInfo.text}` : "Calculando enlace por carretera...";
 
-          if (stepInfo) {
-            speak(`Enlace a la ruta: ${stepInfo.speech}`, "link-gpx", 35000);
-          }
+          if (stepInfo) speak(`Enlace a la ruta: ${stepInfo.speech}`, "link-gpx", 35000);
           return;
         }
 
-        // Ya sobre la ruta GPX: limpia el enlace por carretera y guía por el track
         clearRoadLink();
         const nextIdx = Math.min(state.routePoints.length - 1, minIdx + 4);
         const nextPt = state.routePoints[nextIdx];
@@ -1191,7 +1179,7 @@
         return;
       }
 
-      const isRidingInGroup = state.membersData.size > 0;
+      const isRidingInGroup = !state.familyMode && state.membersData.size > 0;
       if (!isRidingInGroup) return;
 
       if (state.navMode && state.routePoints.length > 1) {
@@ -1262,17 +1250,26 @@
       }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
     }
 
-    function subscribeRoom(roomId) {
-      if (!db || !roomId) return;
-      if (state.unsubMembers) state.unsubMembers();
+    function clearRoomMarkers() {
       state.membersData.clear();
       state.memberMarkers.forEach(mk => map.removeLayer(mk));
       state.memberMarkers.clear();
+    }
+
+    function subscribeRoom(roomId) {
+      if (!db || !roomId) return;
+      if (state.unsubMembers) { state.unsubMembers(); state.unsubMembers = null; }
+      clearRoomMarkers();
 
       state.unsubMembers = db.collection("rooms").doc(roomId).collection("members").onSnapshot(snap => {
         snap.docChanges().forEach(ch => {
           const id = ch.doc.id;
-          if (id === state.userId) return;
+          if (state.familyMode) {
+            if (!state.familyUid || id !== state.familyUid) return;
+          } else if (id === state.userId) {
+            return;
+          }
+
           if (ch.type === "removed") {
             state.membersData.delete(id);
             const mk = state.memberMarkers.get(id);
@@ -1281,6 +1278,17 @@
           }
           const data = ch.doc.data();
           state.membersData.set(id, data);
+
+          if (state.familyMode) {
+            state.lat = data.lat;
+            state.lng = data.lng;
+            state.speed = data.speed || 0;
+            state.heading = data.heading || 0;
+            document.getElementById("speed-val").textContent = Math.round(state.speed);
+            document.getElementById("heading-val").textContent = `↑ ${Math.round(state.heading)}°`;
+            map.setView([state.lat, state.lng], Math.max(map.getZoom(), 14), { animate: true });
+          }
+
           if (state.memberMarkers.has(id)) {
             state.memberMarkers.get(id).setLatLng([data.lat, data.lng]);
           } else {
@@ -1291,8 +1299,27 @@
           }
         });
         checkAlerts();
-        document.getElementById("group-status").textContent = `Sala "${roomId}" · ${state.membersData.size} compañero(s) conectado(s)`;
+        document.getElementById("group-status").textContent = state.familyMode
+          ? `Seguimiento familiar activo · Sala "${roomId}"`
+          : `Sala "${roomId}" · ${state.membersData.size} compañero(s) conectado(s)`;
       });
+    }
+
+    async function leaveRoom() {
+      const prevRoom = state.roomId;
+      if (state.unsubMembers) {
+        state.unsubMembers();
+        state.unsubMembers = null;
+      }
+      clearRoomMarkers();
+      if (db && prevRoom && !state.familyMode) {
+        await db.collection("rooms").doc(prevRoom).collection("members").doc(state.userId).delete().catch(() => {});
+      }
+      state.roomId = "";
+      localStorage.removeItem("mr_room");
+      document.getElementById("input-room").value = "";
+      document.getElementById("group-status").textContent = "Has salido de la sala.";
+      toast("Has salido de la sala");
     }
 
     function renderSpots() {
@@ -1550,9 +1577,14 @@
 
     document.getElementById("btn-copy-family").onclick = () => {
       if (!state.roomId) return toast("Primero entra en una sala");
-      const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(state.roomId)}&family=1`;
+      const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(state.roomId)}&family=1&uid=${encodeURIComponent(state.userId)}`;
       navigator.clipboard?.writeText(url);
-      toast("Enlace Modo Familia copiado");
+      toast("Enlace Familia (solo tu moto) copiado");
+    };
+
+    document.getElementById("btn-leave-room").onclick = async () => {
+      await leaveRoom();
+      closeModal("modal-group");
     };
 
     document.getElementById("btn-add-spot").onclick = async () => {
