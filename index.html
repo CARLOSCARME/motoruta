@@ -114,6 +114,15 @@
         </div>
         <!-- Botones rápidos -->
         <div class="flex items-center gap-1.5">
+            <button id="btn-spots" title="Bares y sitios de interés" class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
+                <i data-lucide="utensils" class="w-4 h-4 text-rose-400"></i>
+            </button>
+            <button id="btn-download-map" title="Descargar zona actual offline" class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
+                <i data-lucide="download-cloud" class="w-4 h-4 text-sky-400"></i>
+            </button>
+            <button id="btn-gas" title="Gasolineras cercanas" class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
+                <i data-lucide="fuel" class="w-4 h-4 text-amber-400"></i>
+            </button>
             <button id="btn-wakelock" title="Mantener pantalla encendida" class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-700 shadow-xl active:scale-95">
                 <i data-lucide="smartphone" class="w-4 h-4"></i>
             </button>
@@ -132,41 +141,64 @@
         <span id="group-alert-text" class="leading-tight"></span>
     </div>
 
+    <!-- Banner de Alerta SOS de otro motero -->
+    <div id="sos-alert-banner" class="fixed top-3 left-3 right-3 z-50 hidden max-w-md mx-auto bg-red-600 text-white border-2 border-red-200 rounded-2xl p-3.5 shadow-2xl speed-alert-active flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <i data-lucide="siren" class="w-6 h-6 shrink-0"></i>
+            <div class="min-w-0">
+                <div id="sos-alert-title" class="text-sm font-black leading-tight truncate">¡ALERTA SOS EN EL GRUPO!</div>
+                <div id="sos-alert-coords" class="text-[11px] font-mono opacity-90 truncate">--</div>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-sos-focus" class="bg-white text-red-700 font-black text-xs px-3 py-2 rounded-xl active:scale-95">Ver</button>
+            <button id="btn-sos-dismiss" class="bg-red-800/80 text-white p-2 rounded-xl active:scale-95"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+    </div>
+
     <!-- Toast / Aviso discreto -->
     <div id="toast" class="fixed top-32 left-1/2 -translate-x-1/2 z-50 hidden bg-zinc-950/95 border border-zinc-700 text-white text-xs font-bold px-4 py-2 rounded-full shadow-2xl text-center max-w-[90vw]"></div>
 
-    <!-- Botón flotante de Radio / Walkie-Talkie (1 toque) -->
-    <button id="btn-ptt" class="fixed bottom-24 right-3 z-30 flex items-center gap-2 px-4 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-500 border-2 border-sky-300 text-white font-black text-sm shadow-2xl active:scale-95 transition">
-        <i data-lucide="mic" class="w-5 h-5"></i>
-        <span id="ptt-label">Radio</span>
-    </button>
+    <!-- Banner exclusivo para Modo Familia (Solo Observador) -->
+    <div id="observer-banner" class="fixed top-3 left-3 z-30 hidden bg-zinc-950/90 backdrop-blur-md border-2 border-emerald-500/80 text-white rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+        <div>
+            <div class="text-xs font-black leading-tight text-emerald-400 uppercase tracking-wide">Modo Familia</div>
+            <div id="observer-room-text" class="text-[11px] font-bold text-zinc-200 leading-tight">Observando sala en vivo</div>
+        </div>
+    </div>
 
-    <!-- Barra inferior de botones grandes (pensados para guantes) -->
-    <div class="fixed bottom-3 left-3 right-3 z-20 flex items-center justify-center gap-2 max-w-xl mx-auto">
-        <button id="btn-center" class="flex-1 bg-zinc-950/90 border border-zinc-700 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95">
-            <i data-lucide="crosshair" class="w-5 h-5 text-orange-500"></i>
-            <span class="text-[11px] font-extrabold">Centrar</span>
+    <!-- Barra inferior de botones en una sola línea (incluye Radio y SOS compacto) -->
+    <div id="bottom-bar" class="fixed bottom-3 left-2 right-2 z-20 flex items-center justify-center gap-1.5 max-w-xl mx-auto">
+        <button id="btn-center" class="flex-1 min-w-0 bg-zinc-950/90 border border-zinc-700 rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 shadow-2xl active:scale-95">
+            <i data-lucide="crosshair" class="w-4 h-4 text-orange-400"></i>
+            <span class="text-[10px] font-extrabold truncate">Centrar</span>
         </button>
 
-        <label class="flex-1 bg-zinc-950/90 border border-zinc-700 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95 cursor-pointer">
-            <i data-lucide="route" class="w-5 h-5 text-fuchsia-400"></i>
-            <span class="text-[11px] font-extrabold">GPX</span>
+        <label for="input-gpx" class="flex-1 min-w-0 bg-zinc-950/90 border border-zinc-700 rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 shadow-2xl active:scale-95 cursor-pointer">
+            <i data-lucide="map" class="w-4 h-4 text-fuchsia-400"></i>
+            <span class="text-[10px] font-extrabold truncate">GPX</span>
             <input id="input-gpx" type="file" accept=".gpx" class="hidden">
         </label>
 
-        <button id="btn-group" class="flex-1 bg-zinc-950/90 border border-zinc-700 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95">
-            <i data-lucide="users" class="w-5 h-5 text-emerald-400"></i>
-            <span class="text-[11px] font-extrabold">Grupo</span>
+        <button id="btn-group" class="flex-1 min-w-0 bg-zinc-950/90 border border-zinc-700 rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 shadow-2xl active:scale-95">
+            <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i>
+            <span class="text-[10px] font-extrabold truncate">Grupo</span>
         </button>
 
-        <button id="btn-record" class="flex-1 bg-zinc-950/90 border border-zinc-700 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95">
-            <i data-lucide="circle-dot" class="w-5 h-5 text-zinc-300"></i>
-            <span id="record-label" class="text-[11px] font-extrabold">Grabar</span>
+        <button id="btn-record" class="flex-1 min-w-0 bg-zinc-950/90 border border-zinc-700 rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 shadow-2xl active:scale-95">
+            <i data-lucide="circle-dot" class="w-4 h-4 text-zinc-300"></i>
+            <span id="record-label" class="text-[10px] font-extrabold truncate">Grabar</span>
         </button>
 
-        <button id="btn-sos" class="flex-1 bg-red-600/95 border-2 border-red-400 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95">
-            <i data-lucide="siren" class="w-5 h-5 text-white"></i>
-            <span class="text-[11px] font-black">SOS</span>
+        <button id="btn-ptt" class="flex-1 min-w-0 bg-sky-600 hover:bg-sky-500 border border-sky-300 text-white rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 shadow-2xl active:scale-95 transition">
+            <i data-lucide="mic" class="w-4 h-4"></i>
+            <span id="ptt-label" class="text-[10px] font-extrabold truncate">Radio</span>
+        </button>
+
+        <button id="btn-sos" class="flex-1 min-w-0 bg-red-600/95 border border-red-400 text-white rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 shadow-2xl active:scale-95">
+            <i data-lucide="siren" class="w-4 h-4 text-white"></i>
+            <span class="text-[10px] font-black truncate">SOS</span>
         </button>
     </div>
 
@@ -192,6 +224,12 @@
                     <button id="btn-join-room" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 rounded-xl text-sm">Entrar</button>
                     <button id="btn-leave-room" class="px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold py-2.5 rounded-xl text-sm">Salir</button>
                 </div>
+                <button id="btn-share-family" class="w-full bg-sky-600/90 hover:bg-sky-500 text-white font-extrabold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2">
+                    <i data-lucide="share-2" class="w-4 h-4"></i> Copiar enlace para Familia (Solo ver)
+                </button>
+                <button id="btn-whatsapp-family" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i> Enviar a Familia por WhatsApp
+                </button>
                 <label class="flex items-center justify-between pt-2 border-t border-zinc-800 cursor-pointer">
                     <span class="text-xs font-bold text-zinc-300">Pilotos de prueba (Demo)</span>
                     <input id="toggle-demo" type="checkbox" class="w-5 h-5 accent-emerald-500">
@@ -211,10 +249,47 @@
             </div>
             <div class="bg-zinc-900 rounded-2xl p-3 font-mono text-xs text-zinc-200" id="sos-coords">40.81250, 0.52160</div>
             <div class="grid grid-cols-1 gap-2">
+                <button id="sos-broadcast-group" class="bg-red-600 hover:bg-red-500 border border-red-300 text-white font-black py-3 rounded-xl text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="radio" class="w-4 h-4"></i> Avisar a todo el grupo
+                </button>
                 <a id="sos-whatsapp" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3 rounded-xl text-sm block">Enviar por WhatsApp</a>
                 <a id="sos-sms" class="bg-sky-600 hover:bg-sky-500 text-white font-black py-3 rounded-xl text-sm block">Enviar por SMS</a>
                 <button id="sos-copy" class="bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-2.5 rounded-xl text-sm">Copiar coordenadas</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Modal Bares y Sitios de Interés -->
+    <div id="modal-spots" class="fixed inset-0 z-40 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-zinc-950 border border-zinc-700 rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between shrink-0">
+                <h2 class="text-lg font-black flex items-center gap-2">
+                    <i data-lucide="utensils" class="w-5 h-5 text-rose-400"></i> Bares y Sitios
+                </h2>
+                <button id="close-spots" class="p-1.5 rounded-full bg-zinc-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+
+            <div class="space-y-2.5 shrink-0">
+                <input id="spot-name" type="text" placeholder="Nombre (Ej: Bar El Cruce)" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-sm font-bold">
+                <div class="flex gap-2">
+                    <select id="spot-type" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold">
+                        <option value="bar">🍽️ Bar / Restaurante</option>
+                        <option value="poi">📍 Sitio de interés</option>
+                    </select>
+                    <button id="btn-spot-use-gps" type="button" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-[11px] font-extrabold whitespace-nowrap">
+                        Usar mi GPS
+                    </button>
+                </div>
+                <div class="flex gap-2">
+                    <input id="spot-lat" type="number" step="any" placeholder="Latitud (40.8125)" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-mono">
+                    <input id="spot-lon" type="number" step="any" placeholder="Longitud (0.5216)" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-mono">
+                </div>
+                <button id="btn-add-spot" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-black py-2.5 rounded-xl text-xs">
+                    Guardar en el mapa
+                </button>
+            </div>
+
+            <div class="border-t border-zinc-800 pt-3 flex-1 overflow-y-auto space-y-2" id="spots-list"></div>
         </div>
     </div>
 
@@ -270,6 +345,10 @@
 
         // --- Estado global ---
         const userId = 'u_' + Math.random().toString(36).slice(2, 10);
+        const urlParams = new URLSearchParams(window.location.search);
+        const isObserverMode = urlParams.get('ver') === '1';
+        const urlRoomCode = (urlParams.get('sala') || '').trim().toUpperCase();
+
         const state = {
             lat: 40.8125,
             lon: 0.5216,
@@ -299,7 +378,8 @@
             wakeLock: null,
             routePoints: [],
             membersData: new Map(),
-            lastGroupAlertTime: 0
+            lastGroupAlertTime: 0,
+            isObserver: isObserverMode
         };
 
         // --- Inicialización de Leaflet (Esri sin API Key) ---
@@ -325,6 +405,9 @@
         }).addTo(map);
 
         const memberMarkers = new Map();
+        const gasLayer = L.layerGroup().addTo(map);
+        const spotsLayer = L.layerGroup().addTo(map);
+        let gasVisible = false;
         let gpxLayer = null;
 
         map.on('dragstart', () => { state.followMe = false; });
@@ -438,9 +521,11 @@
             }
         }
 
-        // --- Alertas de Grupo: Separación > 1 km y Desvío de ruta GPX (> 150 m) ---
+        // --- Alertas de Grupo: Separación > 1 km, Desvío de ruta GPX (> 150 m) y Compañero parado (> 3 min) ---
         const MAX_GROUP_GAP_KM = 1.0;
         const OFF_ROUTE_KM = 0.15;
+        const STOPPED_ALERT_MS = 3 * 60 * 1000;
+        const memberStopTrack = new Map();
 
         function minDistToRouteKm(lat, lon) {
             if (!state.routePoints || state.routePoints.length === 0) return 0;
@@ -494,6 +579,20 @@
                 if (deviated.length > 0) {
                     alerts.push(`Desvío de ruta: ${deviated.join(', ')}`);
                 }
+            }
+
+            // 3. Compañero parado (> 3 min) — se suma sin sustituir la alerta de caravana
+            const stoppedRiders = [];
+            state.membersData.forEach((m) => {
+                if (m.id === userId) return;
+                const tracker = memberStopTrack.get(m.id);
+                if (tracker && Date.now() - tracker.since >= STOPPED_ALERT_MS) {
+                    const mins = Math.floor((Date.now() - tracker.since) / 60000);
+                    stoppedRiders.push(`${m.name} (${mins} min)`);
+                }
+            });
+            if (stoppedRiders.length > 0) {
+                alerts.push(`Parado: ${stoppedRiders.join(', ')}`);
             }
 
             if (alerts.length > 0) {
@@ -573,7 +672,39 @@
             );
         }
         document.getElementById('btn-gps-status').addEventListener('click', startGPS);
-        startGPS();
+        if (!state.isObserver) {
+            startGPS();
+        }
+
+        // --- Activación de Modo Familia (Solo Observador) ---
+        if (state.isObserver) {
+            // Ocultar controles de motero
+            document.getElementById('hud-card')?.classList.add('hidden');
+            document.getElementById('btn-speed-limit')?.classList.add('hidden');
+            document.getElementById('btn-gps-status')?.classList.add('hidden');
+            document.getElementById('timer-badge')?.classList.add('hidden');
+            document.getElementById('btn-spots')?.classList.add('hidden');
+            document.getElementById('btn-download-map')?.classList.add('hidden');
+            document.getElementById('btn-gas')?.classList.add('hidden');
+            document.getElementById('btn-wakelock')?.classList.add('hidden');
+            document.getElementById('bottom-bar')?.classList.add('hidden');
+
+            // Mostrar banner de observador
+            const obsBanner = document.getElementById('observer-banner');
+            obsBanner?.classList.remove('hidden');
+
+            // Ocultar el propio marcador (la familia no es una moto)
+            if (map.hasLayer(myMarker)) map.removeLayer(myMarker);
+            state.followMe = false;
+
+            if (urlRoomCode) {
+                state.roomCode = urlRoomCode;
+                document.getElementById('observer-room-text').textContent = `Sala: ${urlRoomCode} · Solo lectura`;
+                document.getElementById('group-badge-text').textContent = urlRoomCode;
+            } else {
+                document.getElementById('observer-room-text').textContent = 'Sin código de sala en el enlace';
+            }
+        }
 
         // --- Cargar ruta GPX ---
         document.getElementById('input-gpx').addEventListener('change', (e) => {
@@ -583,7 +714,10 @@
             reader.onload = (ev) => {
                 const xml = new DOMParser().parseFromString(ev.target.result, 'text/xml');
                 const pts = [];
-                xml.querySelectorAll('trkpt, rtept').forEach(node => {
+                // Priorizar siempre el track real (<trkpt>); solo usar <rtept> si no hay track
+                const trkPts = xml.querySelectorAll('trkpt');
+                const nodes = trkPts.length > 0 ? trkPts : xml.querySelectorAll('rtept');
+                nodes.forEach(node => {
                     const lat = parseFloat(node.getAttribute('lat'));
                     const lon = parseFloat(node.getAttribute('lon'));
                     if (!isNaN(lat) && !isNaN(lon)) pts.push([lat, lon]);
@@ -603,79 +737,235 @@
             reader.readAsText(file);
         });
 
-        // --- Grabar y exportar GPX ---
-        document.getElementById('btn-record').addEventListener('click', () => {
-            const label = document.getElementById('record-label');
-            if (!state.recording) {
-                state.recording = true;
-                state.trackPoints = [];
-                label.textContent = 'Parar';
-                showToast('Grabando ruta...');
-            } else {
-                state.recording = false;
-                label.textContent = 'Grabar';
-                if (state.trackPoints.length === 0) {
-                    showToast('No hay puntos GPS grabados');
-                    return;
+        // --- Descarga de zona actual del mapa (Cache API Offline) ---
+        function lon2tile(lon, zoom) {
+            return Math.floor((lon + 180) / 360 * Math.pow(2, zoom));
+        }
+        function lat2tile(lat, zoom) {
+            return Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * Math.pow(2, zoom));
+        }
+
+        document.getElementById('btn-download-map').addEventListener('click', async () => {
+            if (!('caches' in window)) {
+                showToast('Tu navegador no soporta caché offline');
+                return;
+            }
+            const bounds = map.getBounds();
+            const baseUrl = state.layerMode === 'TOPO'
+                ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile'
+                : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile';
+
+            const currentZoom = Math.min(Math.max(map.getZoom(), 11), 14);
+            const zooms = [currentZoom, Math.min(currentZoom + 1, 15)];
+            const urls = [];
+
+            zooms.forEach(z => {
+                const xMin = lon2tile(bounds.getWest(), z);
+                const xMax = lon2tile(bounds.getEast(), z);
+                const yMin = lat2tile(bounds.getNorth(), z);
+                const yMax = lat2tile(bounds.getSouth(), z);
+                for (let x = xMin; x <= xMax; x++) {
+                    for (let y = yMin; y <= yMax; y++) {
+                        urls.push(`${baseUrl}/${z}/${y}/${x}`);
+                    }
                 }
-                const trkpts = state.trackPoints.map(p =>
-                    `<trkpt lat="${p.lat}" lon="${p.lon}"><ele>${p.ele}</ele><time>${p.time}</time></trkpt>`
-                ).join('\n');
-                const gpx = `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1"><trk><name>MotoRuta</name><trkseg>\n${trkpts}\n</trkseg></trk></gpx>`;
-                const blob = new Blob([gpx], { type: 'application/gpx+xml' });
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = `motoruta-${Date.now()}.gpx`;
-                a.click();
-                showToast('Ruta GPX exportada');
+            });
+
+            if (urls.length > 250) {
+                showToast('Acerca un poco más el zoom para descargar esta zona');
+                return;
+            }
+
+            showToast(`Descargando ${urls.length} teselas...`);
+            try {
+                const cache = await caches.open('motoruta-offline-tiles-v1');
+                let ok = 0;
+                for (const url of urls) {
+                    try {
+                        const res = await fetch(url);
+                        if (res.ok) {
+                            await cache.put(url, res);
+                            ok++;
+                        }
+                    } catch (e) {}
+                }
+                showToast(`Zona guardada (${ok}/${urls.length} teselas)`);
+            } catch (err) {
+                showToast('Error al guardar el mapa offline');
             }
         });
 
-        // --- Modales Grupo y SOS ---
-        const modalGroup = document.getElementById('modal-group');
-        const modalSos = document.getElementById('modal-sos');
-        document.getElementById('btn-group').addEventListener('click', () => modalGroup.classList.remove('hidden'));
-        document.getElementById('btn-group-top').addEventListener('click', () => modalGroup.classList.remove('hidden'));
-        document.getElementById('close-group').addEventListener('click', () => modalGroup.classList.add('hidden'));
-
-        document.getElementById('btn-sos').addEventListener('click', () => {
-            const coords = `${state.lat.toFixed(5)}, ${state.lon.toFixed(5)}`;
-            const link = `https://maps.google.com/?q=${state.lat},${state.lon}`;
-            const msg = encodeURIComponent(`SOS MotoRuta. Estoy aquí: ${link}`);
-            document.getElementById('sos-coords').textContent = coords;
-            document.getElementById('sos-whatsapp').href = `https://wa.me/?text=${msg}`;
-            document.getElementById('sos-sms').href = `sms:?body=${msg}`;
-            modalSos.classList.remove('hidden');
+        // --- Botón Gasolineras cercanas (Overpass API) ---
+        document.getElementById('btn-gas').addEventListener('click', async () => {
+            const btn = document.getElementById('btn-gas');
+            if (gasVisible) {
+                gasLayer.clearLayers();
+                gasVisible = false;
+                btn.classList.remove('border-amber-400', 'bg-amber-500/20');
+                showToast('Gasolineras ocultas');
+                return;
+            }
+            showToast('Buscando gasolineras cercanas...');
+            try {
+                const query = `[out:json][timeout:10];node(around:15000,${state.lat},${state.lon})["amenity"="fuel"];out 12;`;
+                const res = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(query));
+                const data = await res.json();
+                const elements = data?.elements || [];
+                gasLayer.clearLayers();
+                if (elements.length === 0) {
+                    showToast('No se encontraron gasolineras a menos de 15 km');
+                    return;
+                }
+                elements.forEach(el => {
+                    const dKm = haversineKm(state.lat, state.lon, el.lat, el.lon);
+                    const name = el.tags?.name || el.tags?.brand || 'Gasolinera';
+                    L.circleMarker([el.lat, el.lon], {
+                        radius: 7,
+                        fillColor: '#f59e0b',
+                        color: '#09090b',
+                        weight: 2,
+                        fillOpacity: 1
+                    }).bindTooltip(`⛽ ${name} (${dKm.toFixed(1)} km)`, { direction: 'top' }).addTo(gasLayer);
+                });
+                gasVisible = true;
+                btn.classList.add('border-amber-400', 'bg-amber-500/20');
+                showToast(`${elements.length} gasolineras marcadas`);
+            } catch (err) {
+                showToast('No se pudieron cargar las gasolineras');
+            }
         });
-        document.getElementById('close-sos').addEventListener('click', () => modalSos.classList.add('hidden'));
-        document.getElementById('sos-copy').addEventListener('click', () => {
-            const ta = document.createElement('textarea');
-            ta.value = `${state.lat.toFixed(5)}, ${state.lon.toFixed(5)}`;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-            showToast('Coordenadas copiadas');
-        });
 
-        // --- Gestión de miembros y modo Demo ---
-        function renderMember(m) {
-            if (m.id === userId) return;
-            state.membersData.set(m.id, m);
-            const color = colorForId(m.id);
-            if (!memberMarkers.has(m.id)) {
-                const marker = L.circleMarker([m.lat, m.lon], {
+        // --- Bares y Sitios de Interés (guardados en localStorage) ---
+        const SPOTS_KEY = 'motoruta_saved_spots_v1';
+        let savedSpots = [];
+        try {
+            savedSpots = JSON.parse(localStorage.getItem(SPOTS_KEY) || '[]');
+        } catch (e) {
+            savedSpots = [];
+        }
+
+        function saveSpots() {
+            try {
+                localStorage.setItem(SPOTS_KEY, JSON.stringify(savedSpots));
+            } catch (e) {}
+        }
+
+        function renderSpots() {
+            spotsLayer.clearLayers();
+            const listEl = document.getElementById('spots-list');
+            if (listEl) listEl.innerHTML = '';
+
+            if (savedSpots.length === 0 && listEl) {
+                listEl.innerHTML = '<div class="text-center text-xs text-zinc-500 py-3">Aún no has guardado ningún bar ni sitio.</div>';
+                return;
+            }
+
+            savedSpots.forEach((spot, idx) => {
+                const isBar = spot.type === 'bar';
+                const color = isBar ? '#fb7185' : '#38bdf8';
+                const icon = isBar ? '🍽️' : '📍';
+
+                L.circleMarker([spot.lat, spot.lon], {
                     radius: 8,
                     fillColor: color,
                     color: '#09090b',
                     weight: 2,
                     fillOpacity: 1
-                }).bindTooltip(`${m.name} (${m.speed || 0} km/h)`, { permanent: true, direction: 'top' }).addTo(map);
+                }).bindTooltip(`${icon} ${spot.name}`, { direction: 'top' }).addTo(spotsLayer);
+
+                if (listEl) {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-2 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2';
+                    row.innerHTML = `
+                        <button type="button" class="text-left min-w-0 flex-1">
+                            <div class="text-xs font-extrabold truncate">${icon} ${spot.name}</div>
+                            <div class="text-[10px] font-mono text-zinc-400">${spot.lat.toFixed(5)}, ${spot.lon.toFixed(5)}</div>
+                        </button>
+                        <button type="button" class="p-1.5 rounded-lg bg-zinc-800 text-zinc-400 hover:text-red-400 text-xs font-bold">✕</button>
+                    `;
+                    row.children[0].addEventListener('click', () => {
+                        state.followMe = false;
+                        map.setView([spot.lat, spot.lon], 16);
+                        document.getElementById('modal-spots').classList.add('hidden');
+                        showToast(`Mostrando ${spot.name}`);
+                    });
+                    row.children[1].addEventListener('click', () => {
+                        savedSpots.splice(idx, 1);
+                        saveSpots();
+                        renderSpots();
+                        showToast('Sitio eliminado');
+                    });
+                    listEl.appendChild(row);
+                }
+            });
+        }
+
+        const modalSpots = document.getElementById('modal-spots');
+        document.getElementById('btn-spots').addEventListener('click', () => {
+            renderSpots();
+            modalSpots.classList.remove('hidden');
+        });
+        document.getElementById('close-spots').addEventListener('click', () => {
+            modalSpots.classList.add('hidden');
+        });
+        document.getElementById('btn-spot-use-gps').addEventListener('click', () => {
+            document.getElementById('spot-lat').value = state.lat.toFixed(6);
+            document.getElementById('spot-lon').value = state.lon.toFixed(6);
+            showToast('Coordenadas GPS actuales rellenadas');
+        });
+        document.getElementById('btn-add-spot').addEventListener('click', () => {
+            const name = document.getElementById('spot-name').value.trim();
+            const type = document.getElementById('spot-type').value;
+            const lat = parseFloat(document.getElementById('spot-lat').value);
+            const lon = parseFloat(document.getElementById('spot-lon').value);
+            if (!name || isNaN(lat) || isNaN(lon)) {
+                showToast('Introduce nombre, latitud y longitud válidos');
+                return;
+            }
+            savedSpots.push({ name, type, lat, lon });
+            saveSpots();
+            renderSpots();
+            document.getElementById('spot-name').value = '';
+            document.getElementById('spot-lat').value = '';
+            document.getElementById('spot-lon').value = '';
+            state.followMe = false;
+            map.setView([lat, lon], 15);
+            showToast(`${name} guardado en el mapa`);
+        });
+        renderSpots();
+
+        // --- Gestión de miembros y modo Demo ---
+        function renderMember(m) {
+            if (m.id === userId) return;
+            state.membersData.set(m.id, m);
+
+            // Seguimiento de compañero parado (> 3 min)
+            const prev = memberStopTrack.get(m.id);
+            const movedKm = prev ? haversineKm(prev.lat, prev.lon, m.lat, m.lon) : 1;
+            const isMoving = (m.speed || 0) > 2 || movedKm > 0.03;
+            if (!prev || isMoving) {
+                memberStopTrack.set(m.id, { lat: m.lat, lon: m.lon, since: Date.now() });
+            }
+            const tracker = memberStopTrack.get(m.id);
+            const isStoppedLong = tracker && (Date.now() - tracker.since >= STOPPED_ALERT_MS);
+
+            const color = isStoppedLong ? '#f59e0b' : colorForId(m.id);
+            const label = isStoppedLong ? `⏸ ${m.name} (parado)` : `${m.name} (${m.speed || 0} km/h)`;
+
+            if (!memberMarkers.has(m.id)) {
+                const marker = L.circleMarker([m.lat, m.lon], {
+                    radius: isStoppedLong ? 10 : 8,
+                    fillColor: color,
+                    color: '#09090b',
+                    weight: 2,
+                    fillOpacity: 1
+                }).bindTooltip(label, { permanent: true, direction: 'top' }).addTo(map);
                 memberMarkers.set(m.id, marker);
             } else {
                 const mk = memberMarkers.get(m.id);
                 mk.setLatLng([m.lat, m.lon]);
-                mk.setTooltipContent(`${m.name} (${m.speed || 0} km/h)`);
+                mk.setStyle({ fillColor: color, radius: isStoppedLong ? 10 : 8 });
+                mk.setTooltipContent(label);
             }
             checkGroupSafetyAlerts();
         }
@@ -697,12 +987,48 @@
         document.getElementById('btn-leave-room').addEventListener('click', () => {
             state.roomCode = '';
             state.membersData.clear();
+            memberStopTrack.clear();
             memberMarkers.forEach(mk => map.removeLayer(mk));
             memberMarkers.clear();
             checkGroupSafetyAlerts();
             document.getElementById('group-badge-text').textContent = 'Grupo';
             modalGroup.classList.add('hidden');
             showToast('Has salido de la sala');
+        });
+
+        // --- Copiar enlace de Solo Observación para la Familia ---
+        document.getElementById('btn-share-family').addEventListener('click', () => {
+            const room = (document.getElementById('input-room').value.trim() || state.roomCode).toUpperCase();
+            if (!room) {
+                showToast('Escribe primero un código de sala');
+                return;
+            }
+            const baseUrl = window.location.origin + window.location.pathname;
+            const familyUrl = `${baseUrl}?sala=${encodeURIComponent(room)}&ver=1`;
+            const temp = document.createElement('textarea');
+            temp.value = familyUrl;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Enlace para Familia copiado');
+            } catch (e) {
+                showToast(familyUrl);
+            }
+            document.body.removeChild(temp);
+        });
+
+        // --- Enviar enlace de Solo Observación por WhatsApp ---
+        document.getElementById('btn-whatsapp-family').addEventListener('click', () => {
+            const room = (document.getElementById('input-room').value.trim() || state.roomCode).toUpperCase();
+            if (!room) {
+                showToast('Escribe primero un código de sala');
+                return;
+            }
+            const baseUrl = window.location.origin + window.location.pathname;
+            const familyUrl = `${baseUrl}?sala=${encodeURIComponent(room)}&ver=1`;
+            const text = `¡Hola! Puedes seguir nuestra ruta en moto en vivo aquí (solo lectura): ${familyUrl}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         });
 
         document.getElementById('toggle-demo').addEventListener('change', (e) => {
@@ -721,6 +1047,7 @@
                 clearInterval(state.demoTimer);
                 ['demo-1', 'demo-2'].forEach(id => {
                     state.membersData.delete(id);
+                    memberStopTrack.delete(id);
                     if (memberMarkers.has(id)) {
                         map.removeLayer(memberMarkers.get(id));
                         memberMarkers.delete(id);
@@ -743,10 +1070,10 @@
 
         function setPttUI(mode, text) {
             if (mode === 'recording') {
-                btnPtt.className = 'fixed bottom-24 right-3 z-30 flex items-center gap-2 px-4 py-3.5 rounded-2xl bg-red-600 border-2 border-red-300 text-white font-black text-sm shadow-2xl animate-pulse';
-                pttLabel.textContent = text || 'Escuchando...';
+                btnPtt.className = 'flex-1 min-w-0 bg-red-600 border border-red-300 text-white rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 shadow-2xl animate-pulse';
+                pttLabel.textContent = text || 'Habla...';
             } else {
-                btnPtt.className = 'fixed bottom-24 right-3 z-30 flex items-center gap-2 px-4 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-500 border-2 border-sky-300 text-white font-black text-sm shadow-2xl active:scale-95 transition';
+                btnPtt.className = 'flex-1 min-w-0 bg-sky-600 hover:bg-sky-500 border border-sky-300 text-white rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 shadow-2xl active:scale-95 transition';
                 pttLabel.textContent = 'Radio';
             }
         }
