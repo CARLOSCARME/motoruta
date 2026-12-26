@@ -83,7 +83,7 @@
 
     .hud-top > * { pointer-events: auto; }
 
-    .speed-bar {
+    .speed-bar { transition: opacity 0.35s ease, transform 0.35s ease; 
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -133,7 +133,17 @@
       box-shadow: 0 10px 26px rgba(0,0,0,0.45);
     }
 
-    body.nav-mode #nav-banner { display: flex; }
+    body.nav-mode #nav-banner { 
+      display: flex; 
+      order: -1;
+      margin-top: 0;
+    }
+    body.nav-mode .speed-bar {
+      display: none;
+    }
+    body.nav-mode .hud-top {
+      top: max(6px, env(safe-area-inset-top));
+    }
 
     .nav-turn-info { display: flex; align-items: center; gap: 12px; }
     .nav-turn-icon { font-size: 1.9rem; line-height: 1; }
@@ -177,22 +187,30 @@
     }
 
     .quick-row.hidden-ui { opacity: 0; pointer-events: none; transform: translateY(-10px); }
+    .speed-bar.hidden-ui { opacity: 0; pointer-events: none; transform: translateY(-12px); }
 
-    .chip-btn {
+    .chip-btn, .nav-btn-old { /* merged into chip-btn */ 
       flex: 0 0 auto;
+      width: 68px;
+      height: 58px;
       background: var(--bg-card);
       color: var(--text-main);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 0.85rem;
+      border-radius: 14px;
+      padding: 6px 4px;
+      font-size: 0.68rem;
       font-weight: 700;
       cursor: pointer;
-      display: inline-flex;
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
+      gap: 2px;
       backdrop-filter: blur(8px);
+      text-align: center;
+      line-height: 1.1;
     }
+    .chip-btn .ico, .nav-btn .ico { font-size: 1.15rem; line-height: 1; }
 
     .chip-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .chip-btn.warn { background: var(--warn); color: #111; border-color: var(--warn); }
@@ -203,15 +221,116 @@
       left: 10px;
       right: 10px;
       z-index: 1000;
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      display: flex;
+      flex-direction: column;
       gap: 6px;
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
-
-    .bottom-bar.hidden-ui { opacity: 0; pointer-events: none; transform: translateY(24px); }
-
+    /* Botones uniformes */
+    .chip-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 56px;
+      padding: 6px 4px;
+      border-radius: 14px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
     .nav-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 56px;
+      padding: 6px 4px;
+      border-radius: 14px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+    .nav-btn .ico { font-size: 1.2rem; }
+    #btn-danger {
+      background: #f59e0b !important;
+      color: #111 !important;
+      border: none !important;
+    }
+
+
+    .bottom-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .chips-row { 
+      justify-content: space-between; 
+      overflow-x: auto; 
+      padding-bottom: 2px; 
+    }
+    .chips-row .chip-btn { 
+      flex: 1 1 0; 
+      min-width: 0; 
+    }
+    .actions-row { justify-content: space-between; }
+
+    .bottom-bar.hidden-ui .chips-row {
+      display: none !important;
+    }
+    .bottom-bar.hidden-ui .nav-btn:not(#btn-danger) {
+      opacity: 0;
+      pointer-events: none;
+      position: absolute;
+    }
+    .bottom-bar.hidden-ui {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      left: 0;
+      right: 0;
+    }
+    .bottom-bar.hidden-ui .actions-row {
+      justify-content: center;
+      width: 100%;
+    }
+    .bottom-bar.hidden-ui {
+      position: fixed !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: max(16px, env(safe-area-inset-bottom)) !important;
+      display: flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+      width: 100% !important;
+      pointer-events: none;
+    }
+    .bottom-bar.hidden-ui #btn-danger {
+      width: 80px !important;
+      height: 80px !important;
+      border-radius: 50% !important;
+      font-size: 0.85rem !important;
+      margin: 0 !important;
+      position: static !important;
+      transform: none !important;
+      pointer-events: auto;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .bottom-bar.hidden-ui .actions-row,
+    .bottom-bar.hidden-ui .chips-row {
+      display: contents;
+    }
+
+    .nav-btn-old { /* merged into chip-btn */ 
       background: var(--bg-card);
       color: var(--text-main);
       border: 1px solid var(--border);
@@ -455,26 +574,31 @@
 
     <div id="alert-banner" title="Toca para cerrar"></div>
 
-    <div class="quick-row" id="quick-row">
-      <button class="chip-btn active" id="btn-voice">🔊 Voz</button>
-      <button class="chip-btn" id="btn-tilt">📐 Inclinación</button>
-      <button class="chip-btn" id="btn-fuel">⛽ Consumo</button>
-      <button class="chip-btn" id="btn-spots">🍴 Bares</button>
-      <button class="chip-btn" id="btn-offline">☁️ Offline</button>
-      <button class="chip-btn" id="btn-gas">🗺️ Gasolineras</button>
-      <button class="chip-btn" id="btn-wakelock">📱 Pantalla</button>
-      <button class="chip-btn" id="btn-layer">CALLE</button>
-      <button class="chip-btn" id="btn-theme">☀️</button>
-    </div>
   </div>
 
   <div class="bottom-bar" id="bottom-bar">
-    <button class="nav-btn" id="btn-center"><span class="ico">🎯</span>Centrar</button>
-    <button class="nav-btn" id="btn-gpx"><span class="ico">🗺️</span>GPX</button>
-    <button class="nav-btn" id="btn-group"><span class="ico">👥</span>Grupo</button>
-    <button class="nav-btn" id="btn-record"><span class="ico">⏺️</span>Grabar</button>
-    <button class="nav-btn primary" id="btn-nav"><span class="ico">🧭</span>Navegar</button>
-    <button class="nav-btn sos" id="btn-sos"><span class="ico">🚨</span>SOS</button>
+    <!-- Fila superior: opciones rápidas -->
+    <div class="bottom-row chips-row" id="quick-row">
+      <button class="chip-btn active" id="btn-voice" title="Voz">🔊</button>
+      <button class="chip-btn" id="btn-tilt" title="Inclinación">📐</button>
+      <button class="chip-btn" id="btn-fuel" title="Consumo">⛽</button>
+      <button class="chip-btn" id="btn-spots" title="Bares">🍴</button>
+      <button class="chip-btn" id="btn-offline" title="Offline">☁️</button>
+      <button class="chip-btn" id="btn-gas" title="Gasolineras">🗺️</button>
+      <button class="chip-btn" id="btn-wakelock" title="Pantalla">📱</button>
+      <button class="chip-btn" id="btn-layer" title="Capa">🗺️</button>
+      <button class="chip-btn" id="btn-theme" title="Tema">☀️</button>
+    </div>
+    <!-- Fila inferior: acciones principales -->
+    <div class="bottom-row actions-row">
+      <button class="nav-btn" id="btn-center"><span class="ico">🎯</span>Centrar</button>
+      <button class="nav-btn" id="btn-gpx"><span class="ico">🗺️</span>GPX</button>
+      <button class="nav-btn" id="btn-group"><span class="ico">👥</span>Grupo</button>
+      <button class="nav-btn" id="btn-record"><span class="ico">⏺️</span>Grabar</button>
+      <button class="nav-btn primary" id="btn-nav"><span class="ico">🧭</span>Navegar</button>
+      <button class="nav-btn" id="btn-danger" style="background:#f59e0b;color:#111;"><span class="ico">⚠️</span>Peligro</button>
+      <button class="nav-btn sos" id="btn-sos"><span class="ico">🚨</span>SOS</button>
+    </div>
   </div>
 
   <input type="file" id="gpx-input" accept=".gpx" style="display:none" />
@@ -591,6 +715,9 @@
       <button class="action-btn" id="btn-join-room">Entrar / Guardar ajustes</button>
       <button class="action-btn secondary" id="btn-copy-family">📋 Copiar enlace Familia (solo mi moto)</button>
       <button class="action-btn secondary" id="btn-open-admin">🔑 Generar códigos</button>
+      <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;" />
+      <button class="action-btn" id="btn-upload-route">📤 Subir ruta al grupo</button>
+      <button class="action-btn secondary" id="btn-download-route">📥 Descargar ruta del grupo</button>
       <button class="action-btn danger" id="btn-leave-room">Salir de la sala</button>
       <div id="group-status" style="font-size:0.85rem;color:var(--text-muted);"></div>
       <div class="group-avg-box" id="group-consumptions"></div>
@@ -606,8 +733,40 @@
       </div>
       <input type="text" id="spot-name" placeholder="Nombre del bar o mirador" />
       <input type="text" id="spot-note" placeholder="Nota (ej. buen bocadillo, parking)" />
-      <button class="action-btn" id="btn-add-spot">Guardar mi ubicación actual</button>
+      <div class="grid-2">
+        <div><label>Latitud (opcional)</label><input type="number" id="spot-lat" step="0.000001" placeholder="Ej. 40.8126" /></div>
+        <div><label>Longitud (opcional)</label><input type="number" id="spot-lng" step="0.000001" placeholder="Ej. 0.5216" /></div>
+      </div>
+      <button class="action-btn" id="btn-add-spot">Guardar (ubicación actual o coordenadas)</button>
       <div id="spots-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+
+  <!-- MODAL ZONAS OFFLINE -->
+  <div class="modal-backdrop" id="modal-offline">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>☁️ Mapas Offline</h3>
+        <button class="close-btn" data-close="modal-offline">&times;</button>
+      </div>
+      <button class="action-btn" id="btn-download-zone">Descargar zona visible</button>
+      <div id="offline-zones-list" style="margin-top:10px; display:flex; flex-direction:column; gap:6px; max-height:50vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+
+  <!-- MODAL PELIGRO -->
+  <div class="modal-backdrop" id="modal-danger">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>⚠️ Avisar Peligro al Grupo</h3>
+        <button class="close-btn" data-close="modal-danger">&times;</button>
+      </div>
+      <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Se enviará a todos los de la sala y les hablará por voz.</p>
+      <button class="action-btn" id="btn-danger-objeto" style="background:#f59e0b;color:#111;">🪨 Objeto en la calzada</button>
+      <button class="action-btn" id="btn-danger-radar" style="background:#ef4444;">🚔 Radar / Policía</button>
+      <button class="action-btn danger" id="btn-danger-general">⚠️ Peligro general</button>
     </div>
   </div>
 
@@ -691,6 +850,25 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
+
+    // Almacenamiento seguro (respaldo si localStorage está bloqueado)
+    const safeStorage = (() => {
+      try {
+        const test = "__test__";
+        safeStorage.setItem(test, test);
+        safeStorage.removeItem(test);
+        return localStorage;
+      } catch (e) {
+        console.warn("localStorage bloqueado, usando memoria temporal");
+        const mem = {};
+        return {
+          getItem: (k) => mem[k] ?? null,
+          setItem: (k, v) => { mem[k] = String(v); },
+          removeItem: (k) => { delete mem[k]; }
+        };
+      }
+    })();
+
     const firebaseConfig = {
       apiKey: "AIzaSyDKF2Mt4trOxP1VLt6PJ_4buxBxaSk-AgU",
       authDomain: "motoruta-d9d98.firebaseapp.com",
@@ -713,20 +891,20 @@
 
     const DEFAULT_MASTER = "MASTERMOTO2026";
     function getMasterCode() {
-      return (localStorage.getItem("mr_master_code") || DEFAULT_MASTER).toUpperCase();
+      return (safeStorage.getItem("mr_master_code") || DEFAULT_MASTER).toUpperCase();
     }
     function setMasterCode(newCode) {
       const clean = (newCode || "").trim().toUpperCase();
       if (clean.length < 4) return false;
-      localStorage.setItem("mr_master_code", clean);
+      safeStorage.setItem("mr_master_code", clean);
       return true;
     }
     const ACTIVATION_KEY = "mr_activated";
-    const isActivated = localStorage.getItem(ACTIVATION_KEY) === "1";
+    const isActivated = safeStorage.getItem(ACTIVATION_KEY) === "1";
 
     // ====== CONDICIONES DE USO ======
     const TERMS_KEY = "mr_terms_accepted";
-    const termsAccepted = localStorage.getItem(TERMS_KEY) === "1";
+    const termsAccepted = safeStorage.getItem(TERMS_KEY) === "1";
 
     function showTermsModal() {
       const m = document.getElementById("modal-terms");
@@ -738,7 +916,7 @@
     }
 
     document.getElementById("btn-accept-terms").onclick = () => {
-      localStorage.setItem(TERMS_KEY, "1");
+      safeStorage.setItem(TERMS_KEY, "1");
       hideTermsModal();
       // Después de aceptar, comprobar activación
       if (!isActivated) {
@@ -775,8 +953,8 @@
       // Código maestro → panel admin
       if (code === getMasterCode()) {
         // Activar también el dispositivo del administrador
-        localStorage.setItem(ACTIVATION_KEY, "1");
-        localStorage.setItem("mr_activation_code", "MASTER");
+        safeStorage.setItem(ACTIVATION_KEY, "1");
+        safeStorage.setItem("mr_activation_code", "MASTER");
         document.getElementById("activation-user-view").style.display = "none";
         document.getElementById("activation-admin-view").style.display = "block";
         msgEl.textContent = "";
@@ -807,8 +985,8 @@
           deviceId: deviceId,
           userId: userId
         }, { merge: true });
-        localStorage.setItem(ACTIVATION_KEY, "1");
-        localStorage.setItem("mr_activation_code", code);
+        safeStorage.setItem(ACTIVATION_KEY, "1");
+        safeStorage.setItem("mr_activation_code", code);
         msgEl.textContent = "";
         hideActivationModal();
         toast("App activada correctamente", 2500);
@@ -878,27 +1056,27 @@
     }
 
     const STALE_MEMBER_MS = 3 * 60 * 1000;
-    const savedFuel = JSON.parse(localStorage.getItem("mr_fuel") || "null");
-    const savedFuelLogs = JSON.parse(localStorage.getItem("mr_fuel_logs") || "[]");
-    const savedTelemetry = JSON.parse(localStorage.getItem("mr_telemetry") || "null");
-    const savedTiltCal = JSON.parse(localStorage.getItem("mr_tilt_cal") || "null");
-    const savedAxisMode = localStorage.getItem("mr_tilt_axis") || "auto";
-    const savedGapM = Number(localStorage.getItem("mr_gap_m") || 1000);
-    const savedShareHours = Number(localStorage.getItem("mr_share_hours") || 0);
-    const savedShareUntil = Number(localStorage.getItem("mr_share_until") || 0);
+    const savedFuel = JSON.parse(safeStorage.getItem("mr_fuel") || "null");
+    const savedFuelLogs = JSON.parse(safeStorage.getItem("mr_fuel_logs") || "[]");
+    const savedTelemetry = JSON.parse(safeStorage.getItem("mr_telemetry") || "null");
+    const savedTiltCal = JSON.parse(safeStorage.getItem("mr_tilt_cal") || "null");
+    const savedAxisMode = safeStorage.getItem("mr_tilt_axis") || "auto";
+    const savedGapM = Number(safeStorage.getItem("mr_gap_m") || 1000);
+    const savedShareHours = Number(safeStorage.getItem("mr_share_hours") || 0);
+    const savedShareUntil = Number(safeStorage.getItem("mr_share_until") || 0);
     const urlParams = new URLSearchParams(location.search);
 
-    const deviceId = localStorage.getItem("mr_device_id") || ("dev_" + Math.random().toString(36).slice(2, 10));
-    localStorage.setItem("mr_device_id", deviceId);
+    const deviceId = safeStorage.getItem("mr_device_id") || ("dev_" + Math.random().toString(36).slice(2, 10));
+    safeStorage.setItem("mr_device_id", deviceId);
 
-    const userId = localStorage.getItem("mr_uid") || ("u_" + Math.random().toString(36).slice(2, 10));
-    localStorage.setItem("mr_uid", userId);
+    const userId = safeStorage.getItem("mr_uid") || ("u_" + Math.random().toString(36).slice(2, 10));
+    safeStorage.setItem("mr_uid", userId);
 
     const state = {
       deviceId,
       userId,
-      userName: localStorage.getItem("mr_name") || "Piloto",
-      roomId: (urlParams.get("room") || localStorage.getItem("mr_room") || "").trim().toLowerCase(),
+      userName: safeStorage.getItem("mr_name") || "Piloto",
+      roomId: (urlParams.get("room") || safeStorage.getItem("mr_room") || "").trim().toLowerCase(),
       familyMode: urlParams.get("family") === "1",
       familyUid: urlParams.get("uid") || "",
       gapAlertM: savedGapM >= 100 ? savedGapM : 1000,
@@ -906,7 +1084,7 @@
       shareUntilMs: savedShareUntil || 0,
       lat: 40.8126, lng: 0.5216, speed: 0, alt: 0, heading: 0, compassHeading: null,
       totalDistKm: 0,
-      lastRefillDistKm: Number(localStorage.getItem("mr_refill_dist") || 0),
+      lastRefillDistKm: Number(safeStorage.getItem("mr_refill_dist") || 0),
       lastPos: null, lastGpsAt: null,
       telemetry: savedTelemetry || { maxSpeedKmh: 0, movingDistKm: 0, movingTimeMs: 0, maxTiltDeg: 0 },
       tilt: {
@@ -918,14 +1096,14 @@
         angleDeg: 0, hasSensor: false
       },
       followMe: true, navMode: false,
-      voiceEnabled: localStorage.getItem("mr_voice") !== "0",
+      voiceEnabled: safeStorage.getItem("mr_voice") !== "0",
       voiceUnlocked: false, lastSpokenKey: "", lastSpokenAt: 0,
       recording: false, recordedPoints: [],
       routePoints: [], targetPoint: null,
       roadLink: { key: "", coords: [], steps: [], distanceM: 0, fetchedAt: 0, lastOrigin: null, pending: false },
       membersData: new Map(),
       memberMarkers: new Map(),
-      spots: JSON.parse(localStorage.getItem("mr_spots") || "[]"),
+      spots: JSON.parse(safeStorage.getItem("mr_spots") || "[]"),
       fuel: savedFuel || { model: "Moto", avgL100: 5.5, tankL: 20, currentL: 20, warnKm: 55 },
       fuelLogs: Array.isArray(savedFuelLogs) ? savedFuelLogs : [],
       fuelAlertSpoken: false,
@@ -988,7 +1166,7 @@
       if (state.telemetry.movingTimeMs < 3000) return 0;
       return state.telemetry.movingDistKm / (state.telemetry.movingTimeMs / 3600000);
     }
-    function saveTelemetry() { localStorage.setItem("mr_telemetry", JSON.stringify(state.telemetry)); }
+    function saveTelemetry() { safeStorage.setItem("mr_telemetry", JSON.stringify(state.telemetry)); }
     function getEffectiveAxis() {
       if (state.tilt.axisMode === "vertical") return "gamma";
       if (state.tilt.axisMode === "horizontal") return "beta";
@@ -1148,7 +1326,7 @@
         row.innerHTML = `<div><strong>${Number(entry.avgL100).toFixed(1)} L/100</strong> · ${Number(entry.liters).toFixed(1)} L · ${Math.round(entry.km)} km</div><button class="log-del">Borrar</button>`;
         row.querySelector(".log-del").onclick = () => {
           state.fuelLogs.splice(realIdx, 1);
-          localStorage.setItem("mr_fuel_logs", JSON.stringify(state.fuelLogs));
+          safeStorage.setItem("mr_fuel_logs", JSON.stringify(state.fuelLogs));
           recalculateInitialAvgFromLogs();
           updateFuelUI(false); renderFuelLogs();
           document.getElementById("fuel-avg").value = Number(state.fuel.avgL100).toFixed(1);
@@ -1226,8 +1404,8 @@
       document.getElementById("fuel-liters-label").textContent = `${Number(state.fuel.currentL).toFixed(1)} L de ${Number(state.fuel.tankL).toFixed(1)} L`;
       document.getElementById("fuel-modal-range").textContent = `${Math.round(rangeKm)} km`;
 
-      localStorage.setItem("mr_fuel", JSON.stringify(state.fuel));
-      localStorage.setItem("mr_refill_dist", String(state.lastRefillDistKm));
+      safeStorage.setItem("mr_fuel", JSON.stringify(state.fuel));
+      safeStorage.setItem("mr_refill_dist", String(state.lastRefillDistKm));
 
       if (checkThreshold && isLow && !state.fuelAlertSpoken && !state.familyMode) {
         state.fuelAlertSpoken = true;
@@ -1248,14 +1426,14 @@
     // ====== VOZ UI & GEO ======
     function syncVoiceButton() {
       const btn = document.getElementById("btn-voice");
-      btn.textContent = state.voiceEnabled ? "🔊 Voz" : "🔇 Voz";
+      btn.textContent = state.voiceEnabled ? "🔊" : "🔇";
       btn.classList.toggle("active", state.voiceEnabled);
     }
     syncVoiceButton();
     document.getElementById("btn-voice").onclick = () => {
       unlockVoice();
       state.voiceEnabled = !state.voiceEnabled;
-      localStorage.setItem("mr_voice", state.voiceEnabled ? "1" : "0");
+      safeStorage.setItem("mr_voice", state.voiceEnabled ? "1" : "0");
       syncVoiceButton();
       if (state.voiceEnabled) {
         toast("Probando voz...");
@@ -1278,10 +1456,12 @@
     function showMenus() {
       document.getElementById("quick-row").classList.remove("hidden-ui");
       document.getElementById("bottom-bar").classList.remove("hidden-ui");
+      document.getElementById("speed-bar").classList.remove("hidden-ui");
       clearTimeout(state.hideTimer);
       state.hideTimer = setTimeout(() => {
         document.getElementById("quick-row").classList.add("hidden-ui");
         document.getElementById("bottom-bar").classList.add("hidden-ui");
+        document.getElementById("speed-bar").classList.add("hidden-ui");
       }, 5000);
     }
     map.on("click", showMenus);
@@ -1291,9 +1471,16 @@
     function applyNavTransform() {
       const mapEl = document.getElementById("map"), arrow = document.getElementById("my-arrow-svg");
       const h = getEffectiveHeading();
+      const isLandscape = Math.abs(window.orientation || 0) === 90 || 
+                          (screen.orientation && screen.orientation.type && screen.orientation.type.includes("landscape"));
+
       if (state.navMode) {
-        mapEl.style.transform = `rotate(${-h}deg) translateY(8vh)`;
-        if (arrow) arrow.style.transform = `rotate(${h}deg)`;
+        // Vertical: ruta hacia arriba (0°)
+        // Horizontal: ruta hacia la derecha (90°)
+        const targetAngle = isLandscape ? 90 : 0;
+        const rotate = targetAngle - h;
+        mapEl.style.transform = `rotate(${rotate}deg) translateY(8vh)`;
+        if (arrow) arrow.style.transform = `rotate(${h - targetAngle}deg)`;
       } else {
         mapEl.style.transform = "none";
         if (arrow) arrow.style.transform = `rotate(${h}deg)`;
@@ -1385,6 +1572,18 @@
     }
 
     function checkAlerts() {
+      // Avisos de peligro de otros
+      let dangerMember = null;
+      state.membersData.forEach(m => {
+        if (m.danger && m.danger.at && (Date.now() - m.danger.at) < 20000) dangerMember = m;
+      });
+      if (dangerMember && dangerMember.danger) {
+        const d = dangerMember.danger;
+        showAlertBanner(`⚠️ ${dangerMember.name || "Compañero"}: ${d.text}`, { danger: true, key: "danger-recv-" + d.at, durationMs: 7000, cooldownMs: 12000 });
+        speak(d.speech || d.text, "danger-recv-" + d.at, 20000);
+        return;
+      }
+
       if (state.membersData.size === 0) return;
 
       let sosMember = null;
@@ -1487,7 +1686,7 @@
         updateTelemetryUI();
 
         myMarker.setLatLng([state.lat, state.lng]);
-        if (state.followMe) map.setView([state.lat, state.lng], state.navMode ? 17.5 : map.getZoom(), { animate: true });
+        if (state.followMe) map.setView([state.lat, state.lng], state.navMode ? 17.5 : map.getZoom(), { animate: false });
         applyNavTransform(); updateNavBanner(); checkAlerts();
 
         if (state.recording) { state.recordedPoints.push({ lat: state.lat, lng: state.lng, ele: state.alt, time: new Date().toISOString() }); recPolyline.setLatLngs(state.recordedPoints.map(p => [p.lat, p.lng])); }
@@ -1533,7 +1732,7 @@
           }
 
           await nativeGeo.watchPosition(
-            { enableHighAccuracy: true, timeout: 20000, minimumUpdateInterval: 1000 },
+            { enableHighAccuracy: true, timeout: 10000, minimumUpdateInterval: 400 },
             (pos, err) => {
               if (err) {
                 toast(`GPS nativo: ${err?.message || "sin señal"}. Revisando...`, 3500);
@@ -1704,36 +1903,42 @@
       if (db && prevRoom && !state.familyMode) await memberRef(prevRoom).delete().catch(() => {});
       state.roomId = "";
       state.shareUntilMs = 0;
-      localStorage.removeItem("mr_room");
-      localStorage.removeItem("mr_share_until");
+      safeStorage.removeItem("mr_room");
+      safeStorage.removeItem("mr_share_until");
       document.getElementById("input-room").value = "";
       document.getElementById("group-status").textContent = byTimer ? "Tiempo de compartición agotado." : "Has salido de la sala.";
       document.getElementById("group-consumptions").innerHTML = "";
       toast(byTimer ? "Ubicación desconectada por temporizador" : "Has salido de la sala");
     }
 
+    // Solo desconectar cuando el usuario sale explícitamente de la sala
+    // (no al apagar la pantalla ni al pasar a segundo plano)
     function disconnectPresenceOnExit() {
       if (db && state.roomId && !state.familyMode) {
         memberRef().delete().catch(() => {});
       }
     }
-    window.addEventListener("pagehide", disconnectPresenceOnExit);
+
+    // Mantener la compartición activa aunque se apague la pantalla
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) disconnectPresenceOnExit();
-      else if (state.roomId && !state.familyMode && !isShareExpired()) pushMyAvgToRoom(true);
+      if (!document.hidden && state.roomId && !state.familyMode && !isShareExpired()) {
+        pushMyAvgToRoom(true);
+      }
     });
+
     const capApp = window.Capacitor?.Plugins?.App;
     if (capApp?.addListener) {
       capApp.addListener("appStateChange", ({ isActive }) => {
-        if (!isActive) disconnectPresenceOnExit();
-        else if (state.roomId && !state.familyMode && !isShareExpired()) pushMyAvgToRoom(true);
+        if (isActive && state.roomId && !state.familyMode && !isShareExpired()) {
+          pushMyAvgToRoom(true);
+        }
       });
     }
 
     // ====== BARES ======
     async function deleteSpot(index) {
       const spot = state.spots[index]; if (!spot) return;
-      state.spots.splice(index, 1); localStorage.setItem("mr_spots", JSON.stringify(state.spots)); renderSpots();
+      state.spots.splice(index, 1); safeStorage.setItem("mr_spots", JSON.stringify(state.spots)); renderSpots();
       if (db && spot.id) await db.collection("spots").doc(spot.id).delete().catch(() => {});
       toast("Punto eliminado");
     }
@@ -1756,7 +1961,7 @@
       if (state.unsubSpots) state.unsubSpots();
       state.unsubSpots = db.collection("spots").onSnapshot(snap => {
         const remote = []; snap.forEach(doc => remote.push({ id: doc.id, ...doc.data() }));
-        if (remote.length || snap.metadata.hasPendingWrites === false) { state.spots = remote; localStorage.setItem("mr_spots", JSON.stringify(remote)); renderSpots(); }
+        if (remote.length || snap.metadata.hasPendingWrites === false) { state.spots = remote; safeStorage.setItem("mr_spots", JSON.stringify(remote)); renderSpots(); }
       });
     }
 
@@ -1766,11 +1971,11 @@
 
     // ====== EVENTOS UI ======
     document.getElementById("btn-tilt").onclick = async () => { await enableOrientationSensor(); document.getElementById("tilt-axis-mode").value = state.tilt.axisMode; updateTelemetryUI(); openModal("modal-tilt"); };
-    document.getElementById("tilt-axis-mode").onchange = (e) => { state.tilt.axisMode = e.target.value; localStorage.setItem("mr_tilt_axis", state.tilt.axisMode); state.tilt.angleDeg = 0; updateTelemetryUI(); };
+    document.getElementById("tilt-axis-mode").onchange = (e) => { state.tilt.axisMode = e.target.value; safeStorage.setItem("mr_tilt_axis", state.tilt.axisMode); state.tilt.angleDeg = 0; updateTelemetryUI(); };
     document.getElementById("btn-calibrate-tilt").onclick = async () => {
       await enableOrientationSensor(); if (!state.tilt.hasSensor) return toast("Aún no llega señal del giroscopio");
       state.tilt.offsetGamma = state.tilt.rawGamma; state.tilt.offsetBeta = state.tilt.rawBeta; state.tilt.calibrated = true; state.tilt.angleDeg = 0; state.telemetry.maxTiltDeg = 0;
-      localStorage.setItem("mr_tilt_cal", JSON.stringify({ offsetGamma: state.tilt.offsetGamma, offsetBeta: state.tilt.offsetBeta }));
+      safeStorage.setItem("mr_tilt_cal", JSON.stringify({ offsetGamma: state.tilt.offsetGamma, offsetBeta: state.tilt.offsetBeta }));
       saveTelemetry(); updateTelemetryUI(); toast("Inclinación calibrada a 0°");
     };
     document.getElementById("btn-reset-telemetry").onclick = () => { state.telemetry = { maxSpeedKmh: 0, movingDistKm: 0, movingTimeMs: 0, maxTiltDeg: 0 }; saveTelemetry(); updateTelemetryUI(); toast("Velocidades y pico reiniciados"); };
@@ -1836,6 +2041,24 @@
     document.getElementById("btn-spots").onclick = () => openModal("modal-spots");
     document.getElementById("btn-sos").onclick = () => openModal("modal-sos");
 
+    // ====== AVISO DE PELIGRO (botón único) ======
+    document.getElementById("btn-danger").onclick = () => {
+      if (!state.roomId) return toast("Primero entra en una sala");
+      const text = "Peligro en la ruta";
+      const speech = "Atención, peligro en la ruta";
+      pushMyAvgToRoom(true);
+      if (db && state.roomId) {
+        memberRef().set({
+          danger: { type: "general", text, speech, at: Date.now() },
+          updatedAt: Date.now()
+        }, { merge: true }).catch(() => {});
+      }
+      showAlertBanner(`⚠️ ${text}`, { danger: true, key: "danger-sent", durationMs: 6000, cooldownMs: 8000 });
+      speak(speech, "danger-sent", 12000, true);
+      toast("Aviso enviado al grupo");
+    };
+
+
     document.getElementById("btn-fuel").onclick = () => {
       document.getElementById("fuel-model").value = state.fuel.model || "";
       document.getElementById("fuel-avg").value = Number(state.fuel.avgL100 || 5.5).toFixed(1);
@@ -1867,7 +2090,7 @@
       if (segmentKm >= 1) {
         const segAvg = (litersAdded / segmentKm) * 100;
         state.fuelLogs.push({ liters: litersAdded, km: segmentKm, avgL100: segAvg, ts: Date.now() });
-        localStorage.setItem("mr_fuel_logs", JSON.stringify(state.fuelLogs));
+        safeStorage.setItem("mr_fuel_logs", JSON.stringify(state.fuelLogs));
         recalculateInitialAvgFromLogs();
         document.getElementById("fuel-avg").value = Number(state.fuel.avgL100).toFixed(1);
       }
@@ -1881,19 +2104,66 @@
     };
 
     document.getElementById("btn-gas").onclick = () => window.open(`https://www.google.com/maps/search/gasolinera/@${state.lat},${state.lng},14z`, "_blank");
-    document.getElementById("btn-layer").onclick = function () { state.isSat = !state.isSat; if (state.isSat) { map.removeLayer(streetLayer); satLayer.addTo(map); this.textContent = "SAT"; } else { map.removeLayer(satLayer); streetLayer = esriStreetLayer.addTo(map); this.textContent = "CALLE"; } };
+    document.getElementById("btn-layer").onclick = function () { state.isSat = !state.isSat; if (state.isSat) { map.removeLayer(streetLayer); satLayer.addTo(map); this.textContent = "🛰️"; } else { map.removeLayer(satLayer); streetLayer = esriStreetLayer.addTo(map); this.textContent = "🗺️"; } };
     document.getElementById("btn-theme").onclick = function () { document.body.classList.toggle("light-theme"); this.textContent = document.body.classList.contains("light-theme") ? "🌙" : "☀️"; };
     document.getElementById("btn-wakelock").onclick = async function () {
       if (!("wakeLock" in navigator)) return toast("No compatible");
       try { if (state.wakeLock) { await state.wakeLock.release(); state.wakeLock = null; this.classList.remove("active"); toast("Pantalla normal"); } else { state.wakeLock = await navigator.wakeLock.request("screen"); this.classList.add("active"); toast("Pantalla siempre encendida"); } } catch (e) { toast("Error wakeLock"); }
     };
-    document.getElementById("btn-offline").onclick = async () => {
+
+    function renderOfflineZones() {
+      const list = document.getElementById("offline-zones-list");
+      const zones = JSON.parse(safeStorage.getItem("mr_offline_zones") || "[]").reverse();
+      if (!zones.length) {
+        list.innerHTML = '<div style="font-size:0.85rem;color:var(--text-muted);">Aún no hay zonas descargadas.</div>';
+        return;
+      }
+      list.innerHTML = zones.map(z => `
+        <div class="log-row">
+          <div><strong>${z.name}</strong><br><span style="font-size:0.75rem;color:var(--text-muted);">${z.tiles} teselas · zoom ${z.zoom}</span></div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("btn-offline").onclick = () => { openModal("modal-offline"); renderOfflineZones(); };
+    document.getElementById("btn-download-zone").onclick = async () => {
       if (!("caches" in window)) return toast("Caché no soportada");
-      toast("Guardando zona visible...");
+      const tiles = [...document.querySelectorAll(".leaflet-tile")];
+      if (!tiles.length) return toast("No hay teselas visibles para guardar");
+
       const cache = await caches.open("motoruta-offline-tiles-v1");
       let ok = 0;
-      await Promise.all([...document.querySelectorAll(".leaflet-tile")].map(async img => { try { const res = await fetch(img.src, { mode: "cors" }); if (res.ok) { await cache.put(img.src, res); ok++; } } catch (e) {} }));
-      toast(`Guardadas ${ok} teselas offline`);
+      const total = tiles.length;
+      toast(`Descargando zona visible (0/${total})...`, 10000);
+
+      for (let i = 0; i < tiles.length; i++) {
+        const img = tiles[i];
+        try {
+          const res = await fetch(img.src, { mode: "cors" });
+          if (res.ok) {
+            await cache.put(img.src, res);
+            ok++;
+          }
+        } catch (e) {}
+        if (i % 5 === 0 || i === tiles.length - 1) {
+          toast(`Descargando... ${ok}/${total} teselas`, 1500);
+        }
+      }
+
+      // Guardar registro de la zona descargada
+      const bounds = map.getBounds();
+      const zones = JSON.parse(safeStorage.getItem("mr_offline_zones") || "[]");
+      zones.push({
+        name: `Zona ${new Date().toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`,
+        tiles: ok,
+        zoom: map.getZoom(),
+        sw: [bounds.getSouth(), bounds.getWest()],
+        ne: [bounds.getNorth(), bounds.getEast()],
+        date: Date.now()
+      });
+      safeStorage.setItem("mr_offline_zones", JSON.stringify(zones.slice(-20))); // guardar últimas 20
+
+      toast(`Zona guardada: ${ok} teselas offline`, 3000);
     };
 
     function openModal(id) { document.getElementById(id).classList.add("open"); }
@@ -1912,11 +2182,11 @@
       state.shareUntilMs = state.shareHours > 0 ? Date.now() + state.shareHours * 3600000 : 0;
       state.fuelAlertSpoken = false;
 
-      localStorage.setItem("mr_name", state.userName);
-      localStorage.setItem("mr_room", state.roomId);
-      localStorage.setItem("mr_gap_m", String(state.gapAlertM));
-      localStorage.setItem("mr_share_hours", String(state.shareHours));
-      localStorage.setItem("mr_share_until", String(state.shareUntilMs));
+      safeStorage.setItem("mr_name", state.userName);
+      safeStorage.setItem("mr_room", state.roomId);
+      safeStorage.setItem("mr_gap_m", String(state.gapAlertM));
+      safeStorage.setItem("mr_share_hours", String(state.shareHours));
+      safeStorage.setItem("mr_share_until", String(state.shareUntilMs));
       updateFuelUI(false);
 
       if (db && prevRoom && prevRoom !== state.roomId && !state.familyMode) await memberRef(prevRoom).delete().catch(() => {});
@@ -1929,6 +2199,83 @@
       navigator.clipboard?.writeText(`${location.origin}${location.pathname}?room=${encodeURIComponent(state.roomId)}&family=1&uid=${encodeURIComponent(state.userId)}`);
       toast("Enlace Familia (solo tu moto) copiado");
     };
+
+
+    // ====== RUTA COMPARTIDA DEL GRUPO ======
+    function simplifyPoints(points, maxPoints = 800) {
+      if (points.length <= maxPoints) return points;
+      const step = Math.ceil(points.length / maxPoints);
+      const simplified = [];
+      for (let i = 0; i < points.length; i += step) {
+        simplified.push(points[i]);
+      }
+      if (simplified[simplified.length - 1] !== points[points.length - 1]) {
+        simplified.push(points[points.length - 1]);
+      }
+      return simplified;
+    }
+
+    async function uploadGroupRoute() {
+      if (!state.roomId) return toast("Primero entra en una sala");
+      if (!state.routePoints || state.routePoints.length < 2) return toast("Carga primero un GPX");
+      if (!db) return toast("Sin conexión a Firebase");
+      try {
+        toast("Preparando ruta...");
+        const points = simplifyPoints(state.routePoints, 600);
+        toast(`Subiendo ruta (${points.length} puntos)...`);
+        // Convertir a objetos para evitar nested arrays
+        const pointsObj = points.map(p => ({ lat: p[0], lng: p[1] }));
+        await db.collection("rooms").doc(state.roomId).collection("shared").doc("route").set({
+          points: pointsObj,
+          uploadedBy: state.userName || "Piloto",
+          uploadedAt: Date.now(),
+          count: points.length,
+          originalCount: state.routePoints.length
+        });
+        toast("Ruta subida al grupo correctamente");
+      } catch (e) {
+        console.error("Error subiendo ruta:", e);
+        const msg = e?.message || e?.code || "desconocido";
+        toast("Error al subir: " + msg, 5000);
+      }
+    }
+
+    async function downloadGroupRoute() {
+      if (!state.roomId) return toast("Primero entra en una sala");
+      if (!db) return toast("Sin conexión a Firebase");
+      try {
+        toast("Descargando ruta...");
+        const snap = await db.collection("rooms").doc(state.roomId).collection("shared").doc("route").get();
+        if (!snap.exists) return toast("No hay ninguna ruta compartida en el grupo");
+        const data = snap.data();
+        let points = data.points || [];
+        // Convertir de objetos a [lat, lng] si hace falta
+        if (points.length && points[0].lat !== undefined) {
+          points = points.map(p => [p.lat, p.lng]);
+        }
+        if (points.length < 2) return toast("La ruta del grupo está vacía");
+
+        // Cargar la ruta igual que un GPX
+        routeGroup.clearLayers();
+        clearRoadLink();
+        const bounds = L.latLngBounds();
+        L.polyline(points, { color: "#e879f9", weight: 5, opacity: 0.9 }).addTo(routeGroup);
+        points.forEach(p => bounds.extend(p));
+        state.routePoints = points;
+        state.targetPoint = null;
+        if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
+        toast(`Ruta del grupo cargada (${points.length} puntos)`);
+        speak("Ruta del grupo cargada", "gpx-group", 5000);
+        updateNavBanner();
+        closeModal("modal-group");
+      } catch (e) {
+        toast("Error al descargar la ruta");
+        console.error(e);
+      }
+    }
+
+    document.getElementById("btn-upload-route").onclick = uploadGroupRoute;
+    document.getElementById("btn-download-route").onclick = downloadGroupRoute;
 
     document.getElementById("btn-leave-room").onclick = async () => { await leaveRoom(false); closeModal("modal-group"); };
 
@@ -1951,10 +2298,14 @@
     document.getElementById("btn-add-spot").onclick = async () => {
       const name = document.getElementById("spot-name").value.trim(), note = document.getElementById("spot-note").value.trim();
       if (!name) return toast("Pon un nombre al sitio");
-      const spot = { name, note, lat: state.lat, lng: state.lng, by: state.userName, createdAt: Date.now() };
+      const latInput = parseFloat(document.getElementById("spot-lat").value);
+      const lngInput = parseFloat(document.getElementById("spot-lng").value);
+      const lat = (!isNaN(latInput) && latInput >= -90 && latInput <= 90) ? latInput : state.lat;
+      const lng = (!isNaN(lngInput) && lngInput >= -180 && lngInput <= 180) ? lngInput : state.lng;
+      const spot = { name, note, lat, lng, by: state.userName, createdAt: Date.now() };
       if (db) { const ref = await db.collection("spots").add(spot).catch(() => null); if (ref) spot.id = ref.id; }
-      state.spots.push(spot); localStorage.setItem("mr_spots", JSON.stringify(state.spots)); renderSpots();
-      document.getElementById("spot-name").value = ""; document.getElementById("spot-note").value = ""; toast("Bar guardado y sincronizado");
+      state.spots.push(spot); safeStorage.setItem("mr_spots", JSON.stringify(state.spots)); renderSpots();
+      document.getElementById("spot-name").value = ""; document.getElementById("spot-note").value = ""; document.getElementById("spot-lat").value = ""; document.getElementById("spot-lng").value = ""; toast("Bar guardado y sincronizado");
     };
 
     document.getElementById("btn-send-sos").onclick = async () => {
