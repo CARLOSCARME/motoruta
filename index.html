@@ -568,8 +568,29 @@
       <input type="text" id="input-name" placeholder="Ej. Carlos (Diversion)" />
       <label>Código de sala</label>
       <input type="text" id="input-room" placeholder="Ej. tocatsdegas" />
-      <button class="action-btn" id="btn-join-room">Entrar / Guardar sala</button>
+
+      <div class="grid-2">
+        <div>
+          <label>Distancia aviso grupo (m)</label>
+          <input type="number" id="input-gap-m" step="50" min="100" max="10000" />
+        </div>
+        <div>
+          <label>Aviso autonomía (km)</label>
+          <input type="number" id="input-fuel-warn-km" step="5" min="15" max="150" />
+        </div>
+      </div>
+
+      <label>Tiempo compartiendo ubicación</label>
+      <select id="input-share-hours">
+        <option value="0">Ilimitado (hasta salir o cerrar)</option>
+        <option value="2">2 horas</option>
+        <option value="4">4 horas</option>
+        <option value="8">8 horas</option>
+      </select>
+
+      <button class="action-btn" id="btn-join-room">Entrar / Guardar ajustes</button>
       <button class="action-btn secondary" id="btn-copy-family">📋 Copiar enlace Familia (solo mi moto)</button>
+      <button class="action-btn secondary" id="btn-open-admin">🔑 Generar códigos</button>
       <button class="action-btn danger" id="btn-leave-room">Salir de la sala</button>
       <div id="group-status" style="font-size:0.85rem;color:var(--text-muted);"></div>
       <div class="group-avg-box" id="group-consumptions"></div>
@@ -605,6 +626,66 @@
     </div>
   </div>
 
+
+
+  <!-- MODAL CONDICIONES -->
+  <div class="modal-backdrop" id="modal-terms" style="align-items:center; background:rgba(0,0,0,0.88);">
+    <div class="modal-card" style="max-width:400px; max-height:85vh;">
+      <div class="modal-header">
+        <h3>Condiciones de uso</h3>
+      </div>
+      <div style="font-size:0.86rem; line-height:1.45; color:var(--text-main); overflow-y:auto; max-height:50vh; padding-right:4px;">
+        <p><strong>MotoRuta</strong> es una aplicación de apoyo para salidas en moto entre amigos.</p>
+        <p style="margin-top:8px;">Al usar esta app aceptas lo siguiente:</p>
+        <ul style="margin:8px 0 8px 18px;">
+          <li>Tu ubicación se puede compartir en tiempo real con los miembros de la sala en la que estés.</li>
+          <li>La app no sustituye a un GPS profesional ni a la atención en la carretera. Conduce siempre con precaución.</li>
+          <li>La función SOS solo envía una alerta a tus compañeros de sala. <strong>No llama a emergencias</strong> (112).</li>
+          <li>Usas la aplicación bajo tu propia responsabilidad. El desarrollador no se hace responsable de accidentes, pérdidas o daños derivados de su uso.</li>
+          <li>Puedes salir de la sala en cualquier momento para dejar de compartir tu ubicación.</li>
+        </ul>
+        <p>Esta app está destinada únicamente a un grupo reducido de amigos y no es un servicio público.</p>
+      </div>
+      <button class="action-btn ok" id="btn-accept-terms" style="margin-top:10px;">Acepto las condiciones</button>
+    </div>
+  </div>
+
+  <!-- MODAL ACTIVACIÓN + PANEL ADMIN -->
+  <div class="modal-backdrop open" id="modal-activation" style="align-items:center; background:rgba(0,0,0,0.85);">
+    <div class="modal-card" style="max-width:380px;">
+      <div class="modal-header">
+        <h3>🔐 Activación MotoRuta</h3>
+      </div>
+      <div id="activation-user-view">
+        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:8px;">
+          Esta app es solo para el grupo de amigos moteros. Introduce el código de activación que te han dado.
+        </p>
+        <input type="text" id="activation-code" placeholder="Código de activación" autocomplete="off" style="text-transform:uppercase; letter-spacing:1px;" />
+        <button class="action-btn" id="btn-activate">Activar</button>
+        <div id="activation-msg" style="font-size:0.85rem; color:var(--danger); min-height:1.2em;"></div>
+      </div>
+
+      <!-- Panel admin (solo con código maestro) -->
+      <div id="activation-admin-view" style="display:none;">
+        <p style="font-size:0.9rem; color:var(--ok); margin-bottom:8px; font-weight:700;">
+          Modo Administrador
+        </p>
+        <label>Nota (nombre del amigo, opcional)</label>
+        <input type="text" id="admin-note" placeholder="Ej. Carlos" />
+        <button class="action-btn ok" id="btn-generate-code">Generar nuevo código</button>
+        <div id="generated-code-box" style="margin-top:10px; padding:10px; background:rgba(255,255,255,0.08); border-radius:10px; text-align:center; font-size:1.1rem; font-weight:800; letter-spacing:1px; display:none;"></div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+        <label>Cambiar código maestro</label>
+        <input type="text" id="new-master-code" placeholder="Nuevo código maestro" style="text-transform:uppercase;" />
+        <button class="action-btn secondary" id="btn-change-master">Guardar nuevo código maestro</button>
+        <div id="master-change-msg" style="font-size:0.8rem; color:var(--ok); min-height:1.2em; margin-top:4px;"></div>
+
+        <button class="action-btn secondary" id="btn-admin-close" style="margin-top:8px;">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -628,12 +709,183 @@
       console.warn("Firebase no disponible:", e);
     }
 
+    // ====== SISTEMA DE ACTIVACIÓN ======
+
+    const DEFAULT_MASTER = "MASTERMOTO2026";
+    function getMasterCode() {
+      return (localStorage.getItem("mr_master_code") || DEFAULT_MASTER).toUpperCase();
+    }
+    function setMasterCode(newCode) {
+      const clean = (newCode || "").trim().toUpperCase();
+      if (clean.length < 4) return false;
+      localStorage.setItem("mr_master_code", clean);
+      return true;
+    }
+    const ACTIVATION_KEY = "mr_activated";
+    const isActivated = localStorage.getItem(ACTIVATION_KEY) === "1";
+
+    // ====== CONDICIONES DE USO ======
+    const TERMS_KEY = "mr_terms_accepted";
+    const termsAccepted = localStorage.getItem(TERMS_KEY) === "1";
+
+    function showTermsModal() {
+      const m = document.getElementById("modal-terms");
+      if (m) m.classList.add("open");
+    }
+    function hideTermsModal() {
+      const m = document.getElementById("modal-terms");
+      if (m) m.classList.remove("open");
+    }
+
+    document.getElementById("btn-accept-terms").onclick = () => {
+      localStorage.setItem(TERMS_KEY, "1");
+      hideTermsModal();
+      // Después de aceptar, comprobar activación
+      if (!isActivated) {
+        showActivationModal();
+      }
+    };
+
+    function showActivationModal() {
+      const modal = document.getElementById("modal-activation");
+      if (modal) modal.classList.add("open");
+    }
+    function hideActivationModal() {
+      const modal = document.getElementById("modal-activation");
+      if (modal) modal.classList.remove("open");
+    }
+
+    function generateRandomCode(length = 8) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let result = "";
+      for (let i = 0; i < length; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return result;
+    }
+
+    async function tryActivate(code) {
+      const msgEl = document.getElementById("activation-msg");
+      code = (code || "").trim().toUpperCase();
+      if (!code) {
+        msgEl.textContent = "Introduce un código";
+        return;
+      }
+
+      // Código maestro → panel admin
+      if (code === getMasterCode()) {
+        // Activar también el dispositivo del administrador
+        localStorage.setItem(ACTIVATION_KEY, "1");
+        localStorage.setItem("mr_activation_code", "MASTER");
+        document.getElementById("activation-user-view").style.display = "none";
+        document.getElementById("activation-admin-view").style.display = "block";
+        msgEl.textContent = "";
+        toast("Modo administrador activado", 2000);
+        return;
+      }
+
+      if (!db) {
+        msgEl.textContent = "Sin conexión a Firebase. Revisa internet.";
+        return;
+      }
+      msgEl.textContent = "Comprobando...";
+      try {
+        const docRef = db.collection("activationCodes").doc(code);
+        const snap = await docRef.get();
+        if (!snap.exists) {
+          msgEl.textContent = "Código no válido";
+          return;
+        }
+        const data = snap.data() || {};
+        if (data.used === true) {
+          msgEl.textContent = "Este código ya ha sido usado";
+          return;
+        }
+        await docRef.set({
+          used: true,
+          usedAt: Date.now(),
+          deviceId: deviceId,
+          userId: userId
+        }, { merge: true });
+        localStorage.setItem(ACTIVATION_KEY, "1");
+        localStorage.setItem("mr_activation_code", code);
+        msgEl.textContent = "";
+        hideActivationModal();
+        toast("App activada correctamente", 2500);
+      } catch (e) {
+        console.error(e);
+        msgEl.textContent = "Error de conexión. Inténtalo de nuevo.";
+      }
+    }
+
+    async function generateNewCode() {
+      if (!db) {
+        toast("Sin conexión a Firebase");
+        return;
+      }
+      const note = document.getElementById("admin-note").value.trim();
+      const newCode = generateRandomCode(8);
+      try {
+        await db.collection("activationCodes").doc(newCode).set({
+          createdAt: Date.now(),
+          note: note || "Sin nota",
+          used: false,
+          createdBy: "master"
+        });
+        const box = document.getElementById("generated-code-box");
+        box.style.display = "block";
+        box.textContent = newCode;
+        toast("Código generado: " + newCode, 4000);
+        document.getElementById("admin-note").value = "";
+      } catch (e) {
+        toast("Error al generar el código");
+        console.error(e);
+      }
+    }
+
+    document.getElementById("btn-activate").onclick = () => {
+      tryActivate(document.getElementById("activation-code").value);
+    };
+    document.getElementById("activation-code").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") tryActivate(e.target.value);
+    });
+
+    document.getElementById("btn-generate-code").onclick = generateNewCode;
+
+    document.getElementById("btn-change-master").onclick = () => {
+      const input = document.getElementById("new-master-code");
+      const msg = document.getElementById("master-change-msg");
+      const newCode = input.value.trim();
+      if (setMasterCode(newCode)) {
+        msg.textContent = "Código maestro cambiado a: " + getMasterCode();
+        input.value = "";
+        toast("Código maestro actualizado", 2500);
+      } else {
+        msg.textContent = "El código debe tener al menos 4 caracteres";
+      }
+    };
+    document.getElementById("btn-admin-close").onclick = () => {
+      hideActivationModal();
+    };
+
+    if (!termsAccepted) {
+      showTermsModal();
+      hideActivationModal();
+    } else if (!isActivated) {
+      showActivationModal();
+    } else {
+      hideActivationModal();
+    }
+
     const STALE_MEMBER_MS = 3 * 60 * 1000;
     const savedFuel = JSON.parse(localStorage.getItem("mr_fuel") || "null");
     const savedFuelLogs = JSON.parse(localStorage.getItem("mr_fuel_logs") || "[]");
     const savedTelemetry = JSON.parse(localStorage.getItem("mr_telemetry") || "null");
     const savedTiltCal = JSON.parse(localStorage.getItem("mr_tilt_cal") || "null");
     const savedAxisMode = localStorage.getItem("mr_tilt_axis") || "auto";
+    const savedGapM = Number(localStorage.getItem("mr_gap_m") || 1000);
+    const savedShareHours = Number(localStorage.getItem("mr_share_hours") || 0);
+    const savedShareUntil = Number(localStorage.getItem("mr_share_until") || 0);
     const urlParams = new URLSearchParams(location.search);
 
     const deviceId = localStorage.getItem("mr_device_id") || ("dev_" + Math.random().toString(36).slice(2, 10));
@@ -649,7 +901,10 @@
       roomId: (urlParams.get("room") || localStorage.getItem("mr_room") || "").trim().toLowerCase(),
       familyMode: urlParams.get("family") === "1",
       familyUid: urlParams.get("uid") || "",
-      lat: 40.8126, lng: 0.5216, speed: 0, alt: 0, heading: 0,
+      gapAlertM: savedGapM >= 100 ? savedGapM : 1000,
+      shareHours: [0, 2, 4, 8].includes(savedShareHours) ? savedShareHours : 0,
+      shareUntilMs: savedShareUntil || 0,
+      lat: 40.8126, lng: 0.5216, speed: 0, alt: 0, heading: 0, compassHeading: null,
       totalDistKm: 0,
       lastRefillDistKm: Number(localStorage.getItem("mr_refill_dist") || 0),
       lastPos: null, lastGpsAt: null,
@@ -722,7 +977,13 @@
     }
     document.getElementById("alert-banner").onclick = function () { this.style.display = "none"; clearTimeout(state.alertTimer); };
 
-    // ====== TELEMETRÍA E INCLINACIÓN ======
+    // ====== TELEMETRÍA, BRÚJULA E INCLINACIÓN ======
+    function getEffectiveHeading() {
+      if (state.speed >= 5 && typeof state.heading === "number" && !isNaN(state.heading)) return state.heading;
+      if (typeof state.compassHeading === "number" && !isNaN(state.compassHeading)) return state.compassHeading;
+      return state.heading || 0;
+    }
+
     function getAvgSpeedKmh() {
       if (state.telemetry.movingTimeMs < 3000) return 0;
       return state.telemetry.movingDistKm / (state.telemetry.movingTimeMs / 3600000);
@@ -769,6 +1030,15 @@
         : `Sin calibrar · eje ${axisLabel}: monta el móvil y pulsa Calibrar 0°.`;
     }
     function handleOrientation(ev) {
+      if (typeof ev.webkitCompassHeading === "number" && !isNaN(ev.webkitCompassHeading)) {
+        state.compassHeading = (ev.webkitCompassHeading + 360) % 360;
+      } else if (ev.absolute && typeof ev.alpha === "number" && !isNaN(ev.alpha)) {
+        state.compassHeading = (360 - ev.alpha) % 360;
+      }
+      if (state.speed < 5 && typeof state.compassHeading === "number") {
+        applyNavTransform();
+      }
+
       if (typeof ev.gamma !== "number" && typeof ev.beta !== "number") return;
       state.tilt.hasSensor = true;
       if (typeof ev.gamma === "number" && !isNaN(ev.gamma)) state.tilt.rawGamma = ev.gamma;
@@ -784,16 +1054,19 @@
       if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
         try { if (await DeviceOrientationEvent.requestPermission() !== "granted") { toast("Permiso de giroscopio denegado"); return; } } catch (e) {}
       }
+      window.removeEventListener("deviceorientationabsolute", handleOrientation);
+      window.addEventListener("deviceorientationabsolute", handleOrientation, true);
       window.removeEventListener("deviceorientation", handleOrientation);
       window.addEventListener("deviceorientation", handleOrientation, true);
     }
     if (!state.familyMode && typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission !== "function") {
+      window.addEventListener("deviceorientationabsolute", handleOrientation, true);
       window.addEventListener("deviceorientation", handleOrientation, true);
     }
     document.getElementById("tilt-axis-mode").value = state.tilt.axisMode;
     updateTelemetryUI();
 
-    // ====== VOZ ======
+    // ====== VOZ (CAPACITOR NATIVO + RESPALDO WEB) ======
     let cachedEsVoice = null;
     function loadSpanishVoice() {
       if (!("speechSynthesis" in window)) return;
@@ -807,18 +1080,41 @@
     }
     document.addEventListener("touchstart", unlockVoice, { once: true, passive: true });
     document.addEventListener("click", unlockVoice, { once: true, passive: true });
-    function speak(text, key = "", cooldownMs = 18000, force = false) {
+
+    async function speak(text, key = "", cooldownMs = 18000, force = false) {
       if (!state.voiceEnabled && !force) return;
       const now = Date.now();
       if (!force && key && key === state.lastSpokenKey && (now - state.lastSpokenAt) < cooldownMs) return;
-      state.lastSpokenKey = key || text; state.lastSpokenAt = now;
-      if (!("speechSynthesis" in window)) { if (force) toast("Este navegador no soporta voz TTS"); return; }
+      state.lastSpokenKey = key || text;
+      state.lastSpokenAt = now;
+
+      const nativeTTS = window.Capacitor?.Plugins?.TextToSpeech;
+      if (nativeTTS) {
+        try {
+          await nativeTTS.speak({ text, lang: "es-ES", rate: 1.0, pitch: 1.0, volume: 1.0 });
+          return;
+        } catch (e) {
+          if (force) toast("Error TTS nativo");
+        }
+      }
+
+      if (!("speechSynthesis" in window)) {
+        if (force) toast("Este navegador no soporta voz TTS");
+        return;
+      }
       try {
-        loadSpanishVoice(); window.speechSynthesis.resume();
-        const utt = new SpeechSynthesisUtterance(text); utt.lang = "es-ES"; if (cachedEsVoice) utt.voice = cachedEsVoice; utt.volume = 1; utt.rate = 1.02;
+        loadSpanishVoice();
+        window.speechSynthesis.resume();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = "es-ES";
+        if (cachedEsVoice) utt.voice = cachedEsVoice;
+        utt.volume = 1;
+        utt.rate = 1.02;
         utt.onerror = (ev) => { if (force) toast(`TTS sin voz (${ev?.error || "error"})`); };
         window.speechSynthesis.speak(utt);
-      } catch (e) { if (force) toast("No se pudo iniciar la voz TTS"); }
+      } catch (e) {
+        if (force) toast("No se pudo iniciar la voz TTS");
+      }
     }
 
     // ====== CONSUMO, HISTORIAL Y AUTONOMÍA ======
@@ -866,19 +1162,50 @@
       return db.collection("rooms").doc(roomId).collection("members").doc(state.userId);
     }
 
+    function isShareExpired() {
+      return Boolean(state.shareUntilMs && Date.now() >= state.shareUntilMs);
+    }
+
     function pushMyAvgToRoom(force = false, sos = false) {
       if (!db || !state.roomId || state.familyMode) return;
+      if (isShareExpired()) {
+        leaveRoom(true);
+        return;
+      }
       const now = Date.now();
       if (!force && now - state.lastSync < 3500) return;
       state.lastSync = now;
+
+      let offRoute = false;
+      let offRouteM = 0;
+      if (state.routePoints.length > 1) {
+        let minDist = Infinity;
+        state.routePoints.forEach(p => {
+          const d = haversineM(state.lat, state.lng, p[0], p[1]);
+          if (d < minDist) minDist = d;
+        });
+        if (minDist > 150) {
+          offRoute = true;
+          offRouteM = Math.round(minDist);
+        }
+      }
+
+      const rangeKm = Math.round(getRangeKm());
+      const warnKm = Number(state.fuel.warnKm) || 55;
+      const lowFuel = rangeKm <= warnKm;
+
       const payload = {
         name: state.userName,
         deviceId: state.deviceId,
         lat: state.lat,
         lng: state.lng,
         speed: Math.round(state.speed),
-        heading: Math.round(state.heading),
+        heading: Math.round(getEffectiveHeading()),
         avgL100: Number(Number(state.fuel.avgL100 || 5.5).toFixed(1)),
+        lowFuel,
+        rangeKm,
+        offRoute,
+        offRouteM,
         updatedAt: now
       };
       if (sos) payload.sos = true;
@@ -906,6 +1233,7 @@
         state.fuelAlertSpoken = true;
         showAlertBanner(`⛽ Reserva: autonomía de ${Math.round(rangeKm)} km`, { danger: false, key: "low-fuel", durationMs: 6500, cooldownMs: 120000 });
         speak(`Atención, autonomía aproximada de ${Math.round(rangeKm)} kilómetros. Busca gasolinera`, "low-fuel", 120000);
+        pushMyAvgToRoom(true);
       } else if (!isLow) state.fuelAlertSpoken = false;
     }
 
@@ -930,8 +1258,7 @@
       localStorage.setItem("mr_voice", state.voiceEnabled ? "1" : "0");
       syncVoiceButton();
       if (state.voiceEnabled) {
-        const hasEs = (("speechSynthesis" in window) ? window.speechSynthesis.getVoices() : []).some(v => v.lang && v.lang.toLowerCase().startsWith("es"));
-        toast(hasEs ? "Probando voz..." : "Sin voz en español en el navegador");
+        toast("Probando voz...");
         speak("Indicaciones por voz activadas", "voice-on", 0, true);
       } else toast("Voz desactivada");
     };
@@ -963,12 +1290,13 @@
 
     function applyNavTransform() {
       const mapEl = document.getElementById("map"), arrow = document.getElementById("my-arrow-svg");
+      const h = getEffectiveHeading();
       if (state.navMode) {
-        mapEl.style.transform = `rotate(${-(state.heading || 0)}deg) translateY(8vh)`;
-        if (arrow) arrow.style.transform = `rotate(${state.heading || 0}deg)`;
+        mapEl.style.transform = `rotate(${-h}deg) translateY(8vh)`;
+        if (arrow) arrow.style.transform = `rotate(${h}deg)`;
       } else {
         mapEl.style.transform = "none";
-        if (arrow) arrow.style.transform = `rotate(${state.heading || 0}deg)`;
+        if (arrow) arrow.style.transform = `rotate(${h}deg)`;
       }
     }
 
@@ -1016,6 +1344,7 @@
     function updateNavBanner() {
       if (!state.navMode) { clearRoadLink(); return; }
       const distEl = document.getElementById("nav-dist"), textEl = document.getElementById("nav-text"), iconEl = document.getElementById("nav-icon");
+      const h = getEffectiveHeading();
       if (state.targetPoint) {
         const key = `spot:${state.targetPoint.lat.toFixed(4)},${state.targetPoint.lng.toFixed(4)}`;
         fetchRoadLink(state.targetPoint.lat, state.targetPoint.lng, key);
@@ -1045,7 +1374,7 @@
         clearRoadLink();
         const nextPt = state.routePoints[Math.min(state.routePoints.length - 1, minIdx + 4)];
         const dNext = haversineM(state.lat, state.lng, nextPt[0], nextPt[1]);
-        const diff = ((bearingDeg(state.lat, state.lng, nextPt[0], nextPt[1]) - (state.heading || 0) + 540) % 360) - 180;
+        const diff = ((bearingDeg(state.lat, state.lng, nextPt[0], nextPt[1]) - h + 540) % 360) - 180;
         iconEl.textContent = Math.abs(diff) < 25 ? "⬆️" : (diff > 0 ? "↗️" : "↖️");
         distEl.textContent = dNext > 1000 ? (dNext / 1000).toFixed(1) + " km" : Math.round(dNext) + " m";
         textEl.textContent = "Sigue la ruta marcada";
@@ -1056,33 +1385,102 @@
     }
 
     function checkAlerts() {
+      if (state.membersData.size === 0) return;
+
       let sosMember = null;
       state.membersData.forEach(m => { if (m.sos) sosMember = m; });
-      if (sosMember) { showAlertBanner(`🚨 SOS: ${sosMember.name || "Compañero"} necesita ayuda`, { danger: true, key: "sos", durationMs: 6000, cooldownMs: 25000 }); speak(`Alerta SOS de ${sosMember.name || "un compañero"}`, "sos", 30000); return; }
-      if (!state.familyMode && state.membersData.size > 0 && state.navMode && state.routePoints.length > 1) {
+      if (sosMember) {
+        showAlertBanner(`🚨 SOS: ${sosMember.name || "Compañero"} necesita ayuda`, { danger: true, key: "sos", durationMs: 6000, cooldownMs: 25000 });
+        speak(`Alerta SOS de ${sosMember.name || "un compañero"}`, "sos", 30000);
+        return;
+      }
+
+      let offRouteMember = null;
+      state.membersData.forEach(m => { if (!offRouteMember && m.offRoute) offRouteMember = m; });
+      if (offRouteMember) {
+        const extra = offRouteMember.offRouteM ? ` (+${offRouteMember.offRouteM} m)` : "";
+        showAlertBanner(`⚠️ ${offRouteMember.name || "Compañero"} fuera de ruta${extra}`, { danger: false, key: "offroute-group", durationMs: 5500, cooldownMs: 30000 });
+        speak(`${offRouteMember.name || "Un compañero"} está fuera de ruta`, "offroute-group", 35000);
+        return;
+      }
+
+      let lowFuelMember = null;
+      state.membersData.forEach(m => { if (!lowFuelMember && m.lowFuel) lowFuelMember = m; });
+      if (lowFuelMember) {
+        const kmTxt = typeof lowFuelMember.rangeKm === "number" ? ` (${lowFuelMember.rangeKm} km)` : "";
+        showAlertBanner(`⛽ ${lowFuelMember.name || "Compañero"} necesita gasolinera${kmTxt}`, { danger: false, key: "lowfuel-group", durationMs: 6000, cooldownMs: 90000 });
+        speak(`Atención, a ${lowFuelMember.name || "un compañero"} le queda poca autonomía. Buscad gasolinera`, "lowfuel-group", 90000);
+        return;
+      }
+
+      if (!state.familyMode && state.navMode && state.routePoints.length > 1) {
         let minDist = Infinity;
         state.routePoints.forEach(p => { const d = haversineM(state.lat, state.lng, p[0], p[1]); if (d < minDist) minDist = d; });
-        if (minDist > 150) { showAlertBanner(`⚠️ Fuera de ruta (+${Math.round(minDist)} m)`, { danger: false, key: "offroute", durationMs: 5000, cooldownMs: 30000 }); speak("Fuera de ruta", "offroute", 30000); }
+        if (minDist > 150) {
+          showAlertBanner(`⚠️ Fuera de ruta (+${Math.round(minDist)} m)`, { danger: false, key: "offroute-me", durationMs: 5000, cooldownMs: 30000 });
+          speak("Fuera de ruta", "offroute-me", 30000);
+          return;
+        }
+      }
+
+      const allBikes = [];
+      if (!state.familyMode) allBikes.push({ name: state.userName || "Tú", lat: state.lat, lng: state.lng });
+      state.membersData.forEach(m => {
+        if (typeof m.lat === "number" && typeof m.lng === "number") allBikes.push({ name: m.name || "Moto", lat: m.lat, lng: m.lng });
+      });
+
+      let maxGap = 0, pairText = "";
+      for (let i = 0; i < allBikes.length; i++) {
+        for (let j = i + 1; j < allBikes.length; j++) {
+          const d = haversineM(allBikes[i].lat, allBikes[i].lng, allBikes[j].lat, allBikes[j].lng);
+          if (d > maxGap) { maxGap = d; pairText = `${allBikes[i].name} y ${allBikes[j].name}`; }
+        }
+      }
+
+      if (maxGap > state.gapAlertM) {
+        showAlertBanner(`📏 Grupo separado (${Math.round(maxGap)} m): ${pairText}`, { danger: false, key: "gap-alert", durationMs: 5500, cooldownMs: 30000 });
+        speak(`Atención, grupo separado a ${Math.round(maxGap)} metros`, "gap-alert", 40000);
       }
     }
 
-    if ("geolocation" in navigator && !state.familyMode) {
-      navigator.geolocation.watchPosition(pos => {
+    // ====== GPS NATIVO (CAPACITOR) + RESPALDO WEB ======
+    async function requestLocationPermissions() {
+      const nativeGeo = window.Capacitor?.Plugins?.Geolocation;
+      if (!nativeGeo) return false;
+
+      try {
+        let perms = await nativeGeo.checkPermissions();
+        if (perms.location !== "granted" && perms.coarseLocation !== "granted") {
+          perms = await nativeGeo.requestPermissions();
+        }
+        return perms.location === "granted" || perms.coarseLocation === "granted";
+      } catch (e) {
+        console.warn("Error pidiendo permisos nativos:", e);
+        return false;
+      }
+    }
+
+    async function startGpsTracking() {
+      if (state.familyMode) return;
+      const nativeGeo = window.Capacitor?.Plugins?.Geolocation;
+      let webFallbackStarted = false;
+
+      const onPos = pos => {
         const now = Date.now(), { latitude, longitude, speed, altitude, heading } = pos.coords, speedKmh = speed ? speed * 3.6 : 0;
         if (state.lastPos) {
           const d = haversineM(state.lastPos[0], state.lastPos[1], latitude, longitude);
-          if (d > 4) {
+          if (d > 1.5) {
             const dKm = d / 1000;
             state.totalDistKm += dKm; consumeDistanceKm(dKm);
-            if (speedKmh > 3) { state.telemetry.movingDistKm += dKm; state.telemetry.movingTimeMs += state.lastGpsAt ? Math.min(15000, now - state.lastGpsAt) : 1000; }
+            if (speedKmh > 1.5) { state.telemetry.movingDistKm += dKm; state.telemetry.movingTimeMs += state.lastGpsAt ? Math.min(15000, now - state.lastGpsAt) : 1000; }
           }
-          if (heading == null && d > 6) state.heading = bearingDeg(state.lastPos[0], state.lastPos[1], latitude, longitude);
+          if ((heading == null || isNaN(heading)) && d > 3) state.heading = bearingDeg(state.lastPos[0], state.lastPos[1], latitude, longitude);
         }
         if (speedKmh > state.telemetry.maxSpeedKmh) state.telemetry.maxSpeedKmh = speedKmh;
         saveTelemetry();
         state.lastPos = [latitude, longitude]; state.lastGpsAt = now; state.lat = latitude; state.lng = longitude; state.speed = speedKmh;
         if (altitude != null) state.alt = Math.round(altitude);
-        if (heading != null && !isNaN(heading)) state.heading = heading;
+        if (heading != null && !isNaN(heading) && speedKmh >= 4) state.heading = heading;
 
         document.getElementById("speed-val").textContent = Math.round(state.speed);
         document.getElementById("dist-val").textContent = `${state.totalDistKm.toFixed(1)} km`;
@@ -1094,8 +1492,79 @@
 
         if (state.recording) { state.recordedPoints.push({ lat: state.lat, lng: state.lng, ele: state.alt, time: new Date().toISOString() }); recPolyline.setLatLngs(state.recordedPoints.map(p => [p.lat, p.lng])); }
         pushMyAvgToRoom(false);
-      }, err => console.warn("GPS error:", err.message), { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
+      };
+
+      const startWebFallback = () => {
+        if (webFallbackStarted || !("geolocation" in navigator)) return;
+        webFallbackStarted = true;
+        toast("Usando GPS del navegador (respaldo)...", 2500);
+        navigator.geolocation.watchPosition(
+          onPos,
+          err => {
+            const msg = err?.code === 1 ? "Permiso de ubicación denegado. Actívalo en Ajustes del teléfono → Apps → MotoRuta → Permisos → Ubicación" :
+                        err?.code === 2 ? "Ubicación no disponible. Activa el GPS" :
+                        err?.code === 3 ? "Tiempo de espera agotado obteniendo ubicación" :
+                        `GPS web: ${err?.message || "error"}`;
+            toast(msg, 5000);
+          },
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
+        );
+      };
+
+      // Solicitar permisos de orientación (inclinación) lo antes posible
+      if (!state.familyMode && typeof DeviceOrientationEvent !== "undefined") {
+        enableOrientationSensor().catch(() => {});
+      }
+
+      if (nativeGeo) {
+        try {
+          const granted = await requestLocationPermissions();
+          if (!granted) {
+            toast("Permiso de ubicación DENEGADO. Ve a Ajustes → Apps → MotoRuta → Permisos → Ubicación y permite 'Mientras se usa la app'", 6000);
+            startWebFallback();
+            return;
+          }
+
+          try {
+            const current = await nativeGeo.getCurrentPosition({ enableHighAccuracy: true, timeout: 20000 });
+            if (current?.coords) onPos(current);
+          } catch (e) {
+            console.warn("getCurrentPosition falló:", e);
+          }
+
+          await nativeGeo.watchPosition(
+            { enableHighAccuracy: true, timeout: 20000, minimumUpdateInterval: 1000 },
+            (pos, err) => {
+              if (err) {
+                toast(`GPS nativo: ${err?.message || "sin señal"}. Revisando...`, 3500);
+                startWebFallback();
+                return;
+              }
+              if (pos?.coords) onPos(pos);
+            }
+          );
+          toast("GPS nativo activo", 1800);
+          return;
+        } catch (e) {
+          console.error("Error GPS nativo:", e);
+          toast(`Error GPS nativo (${e?.message || "desconocido"}). Usando respaldo web...`, 4000);
+        }
+      }
+
+      startWebFallback();
     }
+
+    // Pedir permisos de ubicación en cuanto el usuario toque la pantalla (mejora en Android WebView)
+    let gpsStarted = false;
+    function ensureGpsStarted() {
+      if (gpsStarted || state.familyMode) return;
+      gpsStarted = true;
+      startGpsTracking();
+    }
+    document.addEventListener("click", ensureGpsStarted, { once: true });
+    document.addEventListener("touchstart", ensureGpsStarted, { once: true, passive: true });
+    // También intentar al cargar (por si Capacitor ya tiene permisos)
+    setTimeout(ensureGpsStarted, 800);
 
     // ====== SALA Y ANTI-DUPLICADOS ======
     function removeMemberMarker(id) {
@@ -1126,9 +1595,14 @@
 
     function updateGroupStatusText() {
       if (!state.roomId) return;
+      let timerTxt = "";
+      if (state.shareUntilMs && !state.familyMode) {
+        const minsLeft = Math.max(0, Math.ceil((state.shareUntilMs - Date.now()) / 60000));
+        timerTxt = ` · ${minsLeft} min restantes`;
+      }
       document.getElementById("group-status").textContent = state.familyMode
         ? `Seguimiento familiar activo · Sala "${state.roomId}"`
-        : `Sala "${state.roomId}" · ${state.membersData.size} compañero(s) activo(s)`;
+        : `Sala "${state.roomId}" · ${state.membersData.size} compañero(s) activo(s)${timerTxt}`;
       renderGroupConsumptions();
     }
 
@@ -1214,17 +1688,46 @@
       });
     }
 
-    setInterval(pruneStaleMembers, 20000);
-    window.addEventListener("pagehide", () => { if (db && state.roomId && !state.familyMode) memberRef().delete().catch(() => {}); });
+    setInterval(() => {
+      pruneStaleMembers();
+      if (state.roomId && !state.familyMode && isShareExpired()) {
+        leaveRoom(true);
+      } else if (state.roomId && !state.familyMode) {
+        updateGroupStatusText();
+      }
+    }, 20000);
 
-    async function leaveRoom() {
+    async function leaveRoom(byTimer = false) {
       const prevRoom = state.roomId;
       if (state.unsubMembers) { state.unsubMembers(); state.unsubMembers = null; }
       clearRoomMarkers();
       if (db && prevRoom && !state.familyMode) await memberRef(prevRoom).delete().catch(() => {});
-      state.roomId = ""; localStorage.removeItem("mr_room"); document.getElementById("input-room").value = "";
-      document.getElementById("group-status").textContent = "Has salido de la sala."; document.getElementById("group-consumptions").innerHTML = "";
-      toast("Has salido de la sala");
+      state.roomId = "";
+      state.shareUntilMs = 0;
+      localStorage.removeItem("mr_room");
+      localStorage.removeItem("mr_share_until");
+      document.getElementById("input-room").value = "";
+      document.getElementById("group-status").textContent = byTimer ? "Tiempo de compartición agotado." : "Has salido de la sala.";
+      document.getElementById("group-consumptions").innerHTML = "";
+      toast(byTimer ? "Ubicación desconectada por temporizador" : "Has salido de la sala");
+    }
+
+    function disconnectPresenceOnExit() {
+      if (db && state.roomId && !state.familyMode) {
+        memberRef().delete().catch(() => {});
+      }
+    }
+    window.addEventListener("pagehide", disconnectPresenceOnExit);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) disconnectPresenceOnExit();
+      else if (state.roomId && !state.familyMode && !isShareExpired()) pushMyAvgToRoom(true);
+    });
+    const capApp = window.Capacitor?.Plugins?.App;
+    if (capApp?.addListener) {
+      capApp.addListener("appStateChange", ({ isActive }) => {
+        if (!isActive) disconnectPresenceOnExit();
+        else if (state.roomId && !state.familyMode && !isShareExpired()) pushMyAvgToRoom(true);
+      });
     }
 
     // ====== BARES ======
@@ -1257,7 +1760,8 @@
       });
     }
 
-    if (state.roomId) { subscribeRoom(state.roomId); pushMyAvgToRoom(true); }
+    if (state.roomId && !isShareExpired()) { subscribeRoom(state.roomId); pushMyAvgToRoom(true); }
+    else if (state.roomId && isShareExpired()) { leaveRoom(true); }
     subscribeSpots();
 
     // ====== EVENTOS UI ======
@@ -1299,7 +1803,7 @@
         cleanSegments.forEach(seg => bounds.extend(L.polyline(seg, { color: "#e879f9", weight: 5, opacity: 0.9 }).addTo(routeGroup).getBounds()));
         state.routePoints = allPoints; state.targetPoint = null;
         if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
-        toast(`Ruta cargada (${allPoints.length} puntos)`); speak("Ruta cargada", "gpx-ok", 5000); updateNavBanner();
+        toast(`Ruta cargada (${allPoints.length} puntos)`); speak("Ruta cargada", "gpx-ok", 5000); updateNavBanner(); pushMyAvgToRoom(true);
       };
       reader.readAsText(file);
     };
@@ -1320,7 +1824,15 @@
     document.getElementById("btn-center").onclick = () => { state.followMe = true; map.setView([state.lat, state.lng], state.navMode ? 17.5 : 15); };
     document.getElementById("btn-nav").onclick = () => toggleNavMode();
     document.getElementById("btn-exit-nav").onclick = () => toggleNavMode(false);
-    document.getElementById("btn-group").onclick = () => { document.getElementById("input-name").value = state.userName; document.getElementById("input-room").value = state.roomId; renderGroupConsumptions(); openModal("modal-group"); };
+    document.getElementById("btn-group").onclick = () => {
+      document.getElementById("input-name").value = state.userName;
+      document.getElementById("input-room").value = state.roomId;
+      document.getElementById("input-gap-m").value = state.gapAlertM;
+      document.getElementById("input-fuel-warn-km").value = state.fuel.warnKm || 55;
+      document.getElementById("input-share-hours").value = String(state.shareHours);
+      renderGroupConsumptions();
+      openModal("modal-group");
+    };
     document.getElementById("btn-spots").onclick = () => openModal("modal-spots");
     document.getElementById("btn-sos").onclick = () => openModal("modal-sos");
 
@@ -1392,7 +1904,21 @@
       const prevRoom = state.roomId;
       state.userName = document.getElementById("input-name").value.trim() || "Piloto";
       state.roomId = document.getElementById("input-room").value.trim().toLowerCase();
-      localStorage.setItem("mr_name", state.userName); localStorage.setItem("mr_room", state.roomId);
+      state.gapAlertM = Math.min(10000, Math.max(100, parseFloat(document.getElementById("input-gap-m").value) || 1000));
+      state.fuel.warnKm = Math.min(150, Math.max(15, parseFloat(document.getElementById("input-fuel-warn-km").value) || 55));
+      state.shareHours = [0, 2, 4, 8].includes(parseInt(document.getElementById("input-share-hours").value, 10))
+        ? parseInt(document.getElementById("input-share-hours").value, 10)
+        : 0;
+      state.shareUntilMs = state.shareHours > 0 ? Date.now() + state.shareHours * 3600000 : 0;
+      state.fuelAlertSpoken = false;
+
+      localStorage.setItem("mr_name", state.userName);
+      localStorage.setItem("mr_room", state.roomId);
+      localStorage.setItem("mr_gap_m", String(state.gapAlertM));
+      localStorage.setItem("mr_share_hours", String(state.shareHours));
+      localStorage.setItem("mr_share_until", String(state.shareUntilMs));
+      updateFuelUI(false);
+
       if (db && prevRoom && prevRoom !== state.roomId && !state.familyMode) await memberRef(prevRoom).delete().catch(() => {});
       if (state.roomId) { subscribeRoom(state.roomId); pushMyAvgToRoom(true); renderGroupConsumptions(); toast(`Conectado a sala "${state.roomId}"`); }
       closeModal("modal-group");
@@ -1404,7 +1930,23 @@
       toast("Enlace Familia (solo tu moto) copiado");
     };
 
-    document.getElementById("btn-leave-room").onclick = async () => { await leaveRoom(); closeModal("modal-group"); };
+    document.getElementById("btn-leave-room").onclick = async () => { await leaveRoom(false); closeModal("modal-group"); };
+
+    document.getElementById("btn-open-admin").onclick = () => {
+      const code = prompt("Introduce el código maestro para generar códigos:");
+      if (!code) return;
+      if (code.trim().toUpperCase() === getMasterCode()) {
+        // Mostrar el panel admin
+        document.getElementById("activation-user-view").style.display = "none";
+        document.getElementById("activation-admin-view").style.display = "block";
+        document.getElementById("modal-activation").classList.add("open");
+        closeModal("modal-group");
+        toast("Panel de administración abierto", 2000);
+      } else {
+        toast("Código maestro incorrecto", 2500);
+      }
+    };
+
 
     document.getElementById("btn-add-spot").onclick = async () => {
       const name = document.getElementById("spot-name").value.trim(), note = document.getElementById("spot-note").value.trim();
