@@ -53,20 +53,15 @@
     }
 
     #map {
-      width: 100%;
-      height: 100%;
-      transition: transform 0.35s ease-out;
-      transform-origin: center center;
-    }
-
-    body.nav-mode #map {
-      width: 140vmax;
-      height: 140vmax;
+      width: 150vmax;
+      height: 150vmax;
       position: fixed;
       left: 50%;
       top: 50%;
-      margin-left: -70vmax;
-      margin-top: -70vmax;
+      margin-left: -75vmax;
+      margin-top: -75vmax;
+      transition: transform 0.35s ease-out;
+      transform-origin: center center;
     }
 
     .hud-top {
@@ -576,6 +571,9 @@
 
   </div>
 
+  
+  <button id="btn-rotate-map" style="position:fixed; bottom:128px; right:14px; z-index:1001; width:52px; height:52px; border-radius:50%; background:#1e293b; color:#fff; border:1px solid #475569; font-size:1.4rem; box-shadow:0 4px 12px rgba(0,0,0,0.4);">🔄</button>
+
   <div class="bottom-bar" id="bottom-bar">
     <!-- Fila superior: opciones rápidas -->
     <div class="bottom-row chips-row" id="quick-row">
@@ -810,7 +808,7 @@
   </div>
 
   <!-- MODAL ACTIVACIÓN + PANEL ADMIN -->
-  <div class="modal-backdrop open" id="modal-activation" style="align-items:center; background:rgba(0,0,0,0.85);">
+  <div class="modal-backdrop" id="modal-activation" style="align-items:center; background:rgba(0,0,0,0.85);">
     <div class="modal-card" style="max-width:380px;">
       <div class="modal-header">
         <h3>🔐 Activación MotoRuta</h3>
@@ -853,20 +851,36 @@
 
     // Almacenamiento seguro (respaldo si localStorage está bloqueado)
     const safeStorage = (() => {
+      const mem = {};
+      let ls = null;
       try {
-        const test = "__test__";
-        safeStorage.setItem(test, test);
-        safeStorage.removeItem(test);
-        return localStorage;
+        const test = "__mr_ls_test__";
+        window.localStorage.setItem(test, test);
+        window.localStorage.removeItem(test);
+        ls = window.localStorage;
       } catch (e) {
-        console.warn("localStorage bloqueado, usando memoria temporal");
-        const mem = {};
-        return {
-          getItem: (k) => mem[k] ?? null,
-          setItem: (k, v) => { mem[k] = String(v); },
-          removeItem: (k) => { delete mem[k]; }
-        };
+        console.warn("localStorage bloqueado, usando respaldo");
       }
+      return {
+        getItem: (k) => {
+          try {
+            if (ls) {
+              const v = ls.getItem(k);
+              if (v !== null) return v;
+            }
+          } catch (e) {}
+          return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
+        },
+        setItem: (k, v) => {
+          const val = String(v);
+          mem[k] = val;
+          try { if (ls) ls.setItem(k, val); } catch (e) {}
+        },
+        removeItem: (k) => {
+          delete mem[k];
+          try { if (ls) ls.removeItem(k); } catch (e) {}
+        }
+      };
     })();
 
     const firebaseConfig = {
@@ -897,10 +911,25 @@
       const clean = (newCode || "").trim().toUpperCase();
       if (clean.length < 4) return false;
       safeStorage.setItem("mr_master_code", clean);
+      safeStorage.setItem("mr_is_master", "1");
+      safeStorage.setItem(ACTIVATION_KEY, "1");
       return true;
     }
     const ACTIVATION_KEY = "mr_activated";
     const isActivated = safeStorage.getItem(ACTIVATION_KEY) === "1";
+
+    // Si ya se identificó como master antes, no volver a preguntar
+    if (safeStorage.getItem("mr_is_master") === "1" && isActivated) {
+      setTimeout(() => {
+        const adminView = document.getElementById("activation-admin-view");
+        const userView = document.getElementById("activation-user-view");
+        if (adminView && userView) {
+          userView.style.display = "none";
+          adminView.style.display = "block";
+        }
+      }, 500);
+    }
+
 
     // ====== CONDICIONES DE USO ======
     const TERMS_KEY = "mr_terms_accepted";
@@ -952,9 +981,10 @@
 
       // Código maestro → panel admin
       if (code === getMasterCode()) {
-        // Activar también el dispositivo del administrador
+        // Activar también el dispositivo del administrador y recordar que es master
         safeStorage.setItem(ACTIVATION_KEY, "1");
         safeStorage.setItem("mr_activation_code", "MASTER");
+        safeStorage.setItem("mr_is_master", "1");
         document.getElementById("activation-user-view").style.display = "none";
         document.getElementById("activation-admin-view").style.display = "block";
         msgEl.textContent = "";
@@ -1046,12 +1076,14 @@
       hideActivationModal();
     };
 
+    const hasSavedActivation = safeStorage.getItem(ACTIVATION_KEY) === "1" || safeStorage.getItem("mr_is_master") === "1";
     if (!termsAccepted) {
       showTermsModal();
       hideActivationModal();
-    } else if (!isActivated) {
+    } else if (!hasSavedActivation) {
       showActivationModal();
     } else {
+      safeStorage.setItem(ACTIVATION_KEY, "1");
       hideActivationModal();
     }
 
@@ -1156,6 +1188,16 @@
     document.getElementById("alert-banner").onclick = function () { this.style.display = "none"; clearTimeout(state.alertTimer); };
 
     // ====== TELEMETRÍA, BRÚJULA E INCLINACIÓN ======
+
+    function bearingBetween(lat1, lng1, lat2, lng2) {
+      const toRad = d => d * Math.PI / 180;
+      const y = Math.sin(toRad(lng2 - lng1)) * Math.cos(toRad(lat2));
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+                Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lng2 - lng1));
+      let brng = Math.atan2(y, x) * 180 / Math.PI;
+      return (brng + 360) % 360;
+    }
+
     function getEffectiveHeading() {
       if (state.speed >= 5 && typeof state.heading === "number" && !isNaN(state.heading)) return state.heading;
       if (typeof state.compassHeading === "number" && !isNaN(state.compassHeading)) return state.compassHeading;
@@ -1468,21 +1510,61 @@
     map.on("dragstart", () => { state.followMe = false; showMenus(); });
     showMenus();
 
+
+    let manualRotate = 0;
+    document.getElementById("btn-rotate-map").onclick = () => {
+      manualRotate = (manualRotate + 90) % 360;
+      applyNavTransform();
+      toast(`Mapa girado ${manualRotate}°`);
+    };
+
+    function getRouteBearingAhead() {
+      if (!state.routePoints || state.routePoints.length < 2 || !state.lat) return null;
+      let minIdx = 0, minDist = Infinity;
+      state.routePoints.forEach((p, i) => {
+        const d = haversineM(state.lat, state.lng, p[0], p[1]);
+        if (d < minDist) { minDist = d; minIdx = i; }
+      });
+      const aheadIdx = Math.min(minIdx + 8, state.routePoints.length - 1);
+      if (aheadIdx <= minIdx) return null;
+      const p1 = state.routePoints[minIdx];
+      const p2 = state.routePoints[aheadIdx];
+      return bearingBetween(p1[0], p1[1], p2[0], p2[1]);
+    }
+
+    function checkWrongDirection() {
+      if (!state.navMode || !state.routePoints.length || state.speed < 8) return;
+      const routeBearing = getRouteBearingAhead();
+      if (routeBearing === null) return;
+      const myHeading = getEffectiveHeading();
+      let diff = Math.abs(routeBearing - myHeading);
+      if (diff > 180) diff = 360 - diff;
+      if (diff > 120) {
+        toast("⚠️ Vas en sentido contrario. Considera invertir la ruta", 4000);
+        speak("Atención, parece que vas en sentido contrario", "wrong-dir", 30000);
+      }
+    }
+
     function applyNavTransform() {
       const mapEl = document.getElementById("map"), arrow = document.getElementById("my-arrow-svg");
       const h = getEffectiveHeading();
+      const routeBearing = getRouteBearingAhead();
       const isLandscape = Math.abs(window.orientation || 0) === 90 || 
                           (screen.orientation && screen.orientation.type && screen.orientation.type.includes("landscape"));
 
-      if (state.navMode) {
-        // Vertical: ruta hacia arriba (0°)
-        // Horizontal: ruta hacia la derecha (90°)
-        const targetAngle = isLandscape ? 90 : 0;
+      if (state.navMode && routeBearing !== null) {
+        // Mapa encarado al rumbo de la ruta + rotación manual
+        const targetAngle = (isLandscape ? 90 : 0) + manualRotate;
+        const rotate = targetAngle - routeBearing;
+        mapEl.style.transform = `rotate(${rotate}deg) translateY(8vh)`;
+        if (arrow) arrow.style.transform = `rotate(${h - routeBearing}deg)`;
+      } else if (state.navMode) {
+        const targetAngle = (isLandscape ? 90 : 0) + manualRotate;
         const rotate = targetAngle - h;
         mapEl.style.transform = `rotate(${rotate}deg) translateY(8vh)`;
         if (arrow) arrow.style.transform = `rotate(${h - targetAngle}deg)`;
       } else {
-        mapEl.style.transform = "none";
+        mapEl.style.transform = manualRotate ? `rotate(${manualRotate}deg)` : "none";
         if (arrow) arrow.style.transform = `rotate(${h}deg)`;
       }
     }
