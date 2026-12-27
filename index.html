@@ -1149,7 +1149,7 @@
       state.followMe = false;
     }
 
-    const map = L.map("map", { zoomControl: false, attributionControl: false }).setView([state.lat, state.lng], 13);
+    const map = L.map("map", { zoomControl: false, attributionControl: false, zoomSnap: 0.25, zoomDelta: 0.5 }).setView([state.lat, state.lng], 13);
     const esriStreetLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
     const satLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
     let streetLayer = esriStreetLayer.addTo(map);
@@ -1393,7 +1393,7 @@
         return;
       }
       const now = Date.now();
-      if (!force && now - state.lastSync < 3500) return;
+      if (!force && now - state.lastSync < 1500) return;
       state.lastSync = now;
 
       let offRoute = false;
@@ -1404,9 +1404,14 @@
           const d = haversineM(state.lat, state.lng, p[0], p[1]);
           if (d < minDist) minDist = d;
         });
-        if (minDist > 150) {
-          offRoute = true;
-          offRouteM = Math.round(minDist);
+        if (minDist > 500) {
+          state.offRouteHits = (state.offRouteHits || 0) + 1;
+          if (state.offRouteHits >= 2) {
+            offRoute = true;
+            offRouteM = Math.round(minDist);
+          }
+        } else {
+          state.offRouteHits = 0;
         }
       }
 
@@ -1552,18 +1557,29 @@
       const isLandscape = Math.abs(window.orientation || 0) === 90 || 
                           (screen.orientation && screen.orientation.type && screen.orientation.type.includes("landscape"));
 
-      if (state.navMode && routeBearing !== null) {
-        // Mapa encarado al rumbo de la ruta + rotación manual
-        const targetAngle = (isLandscape ? 90 : 0) + manualRotate;
-        const rotate = targetAngle - routeBearing;
+      const baseAngle = (isLandscape ? 90 : 0) + manualRotate;
+      let headingRef = h;
+      if (state.navMode && state.speed >= 6 && typeof state.heading === "number" && !isNaN(state.heading)) {
+        if (routeBearing !== null) {
+          let diff = Math.abs(routeBearing - state.heading);
+          if (diff > 180) diff = 360 - diff;
+          headingRef = diff <= 55 ? routeBearing : state.heading;
+        } else {
+          headingRef = state.heading;
+        }
+      } else if (state.navMode && routeBearing !== null) {
+        headingRef = routeBearing;
+      }
+      state.currentMapRotateDeg = 0;
+      if (state.navMode) {
+        const rotate = baseAngle - headingRef;
+        state.currentMapRotateDeg = rotate;
+        mapEl.style.transition = state.touchGesturing ? "none" : "transform 0.35s ease-out";
         mapEl.style.transform = `rotate(${rotate}deg) translateY(8vh)`;
-        if (arrow) arrow.style.transform = `rotate(${h - routeBearing}deg)`;
-      } else if (state.navMode) {
-        const targetAngle = (isLandscape ? 90 : 0) + manualRotate;
-        const rotate = targetAngle - h;
-        mapEl.style.transform = `rotate(${rotate}deg) translateY(8vh)`;
-        if (arrow) arrow.style.transform = `rotate(${h - targetAngle}deg)`;
+        if (arrow) arrow.style.transform = `rotate(${h - headingRef}deg)`;
       } else {
+        state.currentMapRotateDeg = manualRotate;
+        mapEl.style.transition = state.touchGesturing ? "none" : "transform 0.35s ease-out";
         mapEl.style.transform = manualRotate ? `rotate(${manualRotate}deg)` : "none";
         if (arrow) arrow.style.transform = `rotate(${h}deg)`;
       }
@@ -1577,8 +1593,16 @@
       document.body.classList.toggle("nav-mode", state.navMode);
       document.getElementById("btn-nav").classList.toggle("nav-active", state.navMode);
       state.followMe = true;
-      if (state.navMode) { map.setView([state.lat, state.lng], 17.5, { animate: true }); toast("Modo Navegador activado"); speak(state.targetPoint ? `Navegando hacia ${state.targetPoint.name}` : "Modo navegador activado", "nav-on", 10000); }
-      else { clearRoadLink(); map.setView([state.lat, state.lng], 14, { animate: true }); }
+      if (state.navMode) {
+        map.dragging.disable();
+        map.setView([state.lat, state.lng], 17.5, { animate: true });
+        toast("Modo Navegador activado");
+        speak(state.targetPoint ? `Navegando hacia ${state.targetPoint.name}` : "Modo navegador activado", "nav-on", 10000);
+      } else {
+        map.dragging.enable();
+        clearRoadLink();
+        map.setView([state.lat, state.lng], 14, { animate: true });
+      }
       applyNavTransform(); updateNavBanner(); setTimeout(() => map.invalidateSize(), 150);
     }
 
@@ -1610,6 +1634,41 @@
       } catch (e) { state.roadLink.pending = false; roadLinkLine.setLatLngs([]); fallbackLinkLine.setLatLngs([[state.lat, state.lng], [destLat, destLng]]); }
     }
 
+    function setAutoNavZoom(targetZoom) {
+      if (!state.navMode || !state.followMe || state.touchGesturing) return;
+      const now = Date.now();
+      const curZoom = state.lastAutoZoom ?? map.getZoom();
+      if (Math.abs(curZoom - targetZoom) < 0.2) return;
+
+      // Acercar rápido ante rotonda/cruce; exigir 2 lecturas seguidas y margen para alejar
+      if (targetZoom < curZoom) {
+        if (state.pendingZoomOut !== targetZoom) {
+          state.pendingZoomOut = targetZoom;
+          state.pendingZoomOutCount = 1;
+          return;
+        }
+        state.pendingZoomOutCount = (state.pendingZoomOutCount || 0) + 1;
+        if (state.pendingZoomOutCount < 2 || (now - (state.lastAutoZoomAt || 0)) < 4000) return;
+      }
+      state.pendingZoomOut = null;
+      state.pendingZoomOutCount = 0;
+
+      if (Math.abs(map.getZoom() - targetZoom) < 0.25) {
+        state.lastAutoZoom = targetZoom;
+        state.lastAutoZoomAt = now;
+        return;
+      }
+      state.lastAutoZoom = targetZoom;
+      state.lastAutoZoomAt = now;
+      map.setZoom(targetZoom, { animate: true });
+    }
+
+    function computeStraightZoom() {
+      if (state.speed >= 95) return 15.5;
+      if (state.speed >= 65) return 16.2;
+      return 16.8;
+    }
+
     function updateNavBanner() {
       if (!state.navMode) { clearRoadLink(); return; }
       const distEl = document.getElementById("nav-dist"), textEl = document.getElementById("nav-text"), iconEl = document.getElementById("nav-icon");
@@ -1618,12 +1677,20 @@
         const key = `spot:${state.targetPoint.lat.toFixed(4)},${state.targetPoint.lng.toFixed(4)}`;
         fetchRoadLink(state.targetPoint.lat, state.targetPoint.lng, key);
         const d = state.roadLink.key === key && state.roadLink.distanceM ? state.roadLink.distanceM : haversineM(state.lat, state.lng, state.targetPoint.lat, state.targetPoint.lng);
-        const stepInfo = state.roadLink.nextStep ? translateManeuver(state.roadLink.nextStep) : null;
+        const step = state.roadLink.nextStep || null;
+        const stepInfo = step ? translateManeuver(step) : null;
+        const stepDist = step?.distance ?? d;
+        const isComplex = step && (step.maneuver?.type === "roundabout" || step.maneuver?.type === "rotary" || (step.maneuver?.modifier || "").includes("left") || (step.maneuver?.modifier || "").includes("right") || step.maneuver?.type === "arrive");
+        if (isComplex && stepDist < 320) {
+          setAutoNavZoom(stepDist < 120 ? 18.5 : 18);
+        } else {
+          setAutoNavZoom(computeStraightZoom());
+        }
         iconEl.textContent = stepInfo ? stepInfo.icon : "➡️";
         distEl.textContent = d > 1000 ? (d / 1000).toFixed(1) + " km" : Math.round(d) + " m";
         textEl.textContent = stepInfo ? `${stepInfo.text} · ${state.targetPoint.name}` : `Hacia ${state.targetPoint.name}`;
         if (d < 45) speak(`Has llegado a ${state.targetPoint.name || "tu destino"}`, "arrived", 60000);
-        else if (stepInfo && (state.roadLink.nextStep?.distance || d) < 350) speak(`En ${formatDistSpoken(state.roadLink.nextStep?.distance || d)}, ${stepInfo.speech}`, `step-${stepInfo.text}`, 25000);
+        else if (stepInfo && stepDist < 350) speak(`En ${formatDistSpoken(stepDist)}, ${stepInfo.speech}`, `step-${stepInfo.text}`, 25000);
         return;
       }
       if (state.routePoints.length > 1) {
@@ -1633,7 +1700,11 @@
           const entryPt = state.routePoints[minIdx], key = `gpx:${entryPt[0].toFixed(4)},${entryPt[1].toFixed(4)}`;
           fetchRoadLink(entryPt[0], entryPt[1], key);
           const linkDist = state.roadLink.key === key && state.roadLink.distanceM ? state.roadLink.distanceM : minDist;
-          const stepInfo = state.roadLink.nextStep ? translateManeuver(state.roadLink.nextStep) : null;
+          const step = state.roadLink.nextStep || null;
+          const stepInfo = step ? translateManeuver(step) : null;
+          const stepDist = step?.distance ?? linkDist;
+          const isComplex = step && (step.maneuver?.type === "roundabout" || step.maneuver?.type === "rotary" || (step.maneuver?.modifier || "").includes("left") || (step.maneuver?.modifier || "").includes("right"));
+          setAutoNavZoom(isComplex && stepDist < 320 ? 18 : computeStraightZoom());
           iconEl.textContent = stepInfo ? stepInfo.icon : "🧭";
           distEl.textContent = linkDist > 1000 ? (linkDist / 1000).toFixed(1) + " km" : Math.round(linkDist) + " m";
           textEl.textContent = stepInfo ? `Enlace GPX: ${stepInfo.text}` : "Calculando enlace por carretera...";
@@ -1641,15 +1712,28 @@
           return;
         }
         clearRoadLink();
+        const lookIdx = Math.min(state.routePoints.length - 1, minIdx + 8);
+        const curSegPt = state.routePoints[minIdx];
+        const aheadPt = state.routePoints[lookIdx];
         const nextPt = state.routePoints[Math.min(state.routePoints.length - 1, minIdx + 4)];
         const dNext = haversineM(state.lat, state.lng, nextPt[0], nextPt[1]);
+        const segBearing = bearingDeg(curSegPt[0], curSegPt[1], aheadPt[0], aheadPt[1]);
+        const turnDiff = Math.abs(((segBearing - h + 540) % 360) - 180);
+        const dTurn = haversineM(state.lat, state.lng, aheadPt[0], aheadPt[1]);
+        if (turnDiff >= 28 && dTurn < 350) {
+          setAutoNavZoom(dTurn < 140 ? 18.5 : 18);
+        } else {
+          setAutoNavZoom(computeStraightZoom());
+        }
         const diff = ((bearingDeg(state.lat, state.lng, nextPt[0], nextPt[1]) - h + 540) % 360) - 180;
         iconEl.textContent = Math.abs(diff) < 25 ? "⬆️" : (diff > 0 ? "↗️" : "↖️");
         distEl.textContent = dNext > 1000 ? (dNext / 1000).toFixed(1) + " km" : Math.round(dNext) + " m";
         textEl.textContent = "Sigue la ruta marcada";
         if (Math.abs(diff) >= 30 && dNext < 350) { const dir = diff > 0 ? "derecha" : "izquierda"; speak(`En ${formatDistSpoken(dNext)}, curva a la ${dir}`, `trk-${dir}`, 22000); }
       } else {
-        clearRoadLink(); iconEl.textContent = "🧭"; distEl.textContent = Math.round(state.speed) + " km/h"; textEl.textContent = "Carga un GPX o elige un bar para guiarte";
+        clearRoadLink();
+        setAutoNavZoom(computeStraightZoom());
+        iconEl.textContent = "🧭"; distEl.textContent = Math.round(state.speed) + " km/h"; textEl.textContent = "Carga un GPX o elige un bar para guiarte";
       }
     }
 
@@ -1697,17 +1781,26 @@
       if (!state.familyMode && state.navMode && state.routePoints.length > 1) {
         let minDist = Infinity;
         state.routePoints.forEach(p => { const d = haversineM(state.lat, state.lng, p[0], p[1]); if (d < minDist) minDist = d; });
-        if (minDist > 150) {
-          showAlertBanner(`⚠️ Fuera de ruta (+${Math.round(minDist)} m)`, { danger: false, key: "offroute-me", durationMs: 5000, cooldownMs: 30000 });
-          speak("Fuera de ruta", "offroute-me", 30000);
-          return;
+        if (minDist > 500) {
+          state.offRouteMeHits = (state.offRouteMeHits || 0) + 1;
+          if (state.offRouteMeHits >= 2) {
+            showAlertBanner(`⚠️ Fuera de ruta (+${Math.round(minDist)} m)`, { danger: false, key: "offroute-me", durationMs: 5000, cooldownMs: 30000 });
+            speak("Fuera de ruta", "offroute-me", 30000);
+            return;
+          }
+        } else {
+          state.offRouteMeHits = 0;
         }
       }
 
+      const nowGap = Date.now();
       const allBikes = [];
       if (!state.familyMode) allBikes.push({ name: state.userName || "Tú", lat: state.lat, lng: state.lng });
       state.membersData.forEach(m => {
-        if (typeof m.lat === "number" && typeof m.lng === "number") allBikes.push({ name: m.name || "Moto", lat: m.lat, lng: m.lng });
+        const fresh = m.updatedAt && (nowGap - Number(m.updatedAt)) <= 45000;
+        if (fresh && typeof m.lat === "number" && typeof m.lng === "number") {
+          allBikes.push({ name: m.name || "Moto", lat: m.lat, lng: m.lng });
+        }
       });
 
       let maxGap = 0, pairText = "";
@@ -1719,8 +1812,13 @@
       }
 
       if (maxGap > state.gapAlertM) {
-        showAlertBanner(`📏 Grupo separado (${Math.round(maxGap)} m): ${pairText}`, { danger: false, key: "gap-alert", durationMs: 5500, cooldownMs: 30000 });
-        speak(`Atención, grupo separado a ${Math.round(maxGap)} metros`, "gap-alert", 40000);
+        state.gapHits = (state.gapHits || 0) + 1;
+        if (state.gapHits >= 2) {
+          showAlertBanner(`📏 Grupo separado (${Math.round(maxGap)} m): ${pairText}`, { danger: false, key: "gap-alert", durationMs: 5500, cooldownMs: 30000 });
+          speak(`Atención, grupo separado a ${Math.round(maxGap)} metros`, "gap-alert", 40000);
+        }
+      } else {
+        state.gapHits = 0;
       }
     }
 
@@ -1747,7 +1845,9 @@
       let webFallbackStarted = false;
 
       const onPos = pos => {
-        const now = Date.now(), { latitude, longitude, speed, altitude, heading } = pos.coords, speedKmh = speed ? speed * 3.6 : 0;
+        const now = Date.now(), { latitude, longitude, speed, altitude, heading, accuracy } = pos.coords;
+        if (typeof accuracy === "number" && accuracy > 80 && state.lastPos) return;
+        const speedKmh = speed ? speed * 3.6 : 0;
         if (state.lastPos) {
           const d = haversineM(state.lastPos[0], state.lastPos[1], latitude, longitude);
           if (d > 1.5) {
@@ -1768,7 +1868,7 @@
         updateTelemetryUI();
 
         myMarker.setLatLng([state.lat, state.lng]);
-        if (state.followMe) map.setView([state.lat, state.lng], state.navMode ? 17.5 : map.getZoom(), { animate: false });
+        if (state.followMe) map.setView([state.lat, state.lng], state.navMode ? (state.lastAutoZoom || 17) : map.getZoom(), { animate: false });
         applyNavTransform(); updateNavBanner(); checkAlerts();
 
         if (state.recording) { state.recordedPoints.push({ lat: state.lat, lng: state.lng, ele: state.alt, time: new Date().toISOString() }); recPolyline.setLatLngs(state.recordedPoints.map(p => [p.lat, p.lng])); }
@@ -1814,7 +1914,7 @@
           }
 
           await nativeGeo.watchPosition(
-            { enableHighAccuracy: true, timeout: 10000, minimumUpdateInterval: 400 },
+            { enableHighAccuracy: true, timeout: 8000, minimumUpdateInterval: 200 },
             (pos, err) => {
               if (err) {
                 toast(`GPS nativo: ${err?.message || "sin señal"}. Revisando...`, 3500);
@@ -1968,6 +2068,12 @@
         pruneStaleMembers(); checkAlerts(); updateGroupStatusText();
       });
     }
+
+    setInterval(() => {
+      if (state.roomId && !state.familyMode && !isShareExpired()) {
+        pushMyAvgToRoom(true);
+      }
+    }, 10000);
 
     setInterval(() => {
       pruneStaleMembers();
@@ -2399,6 +2505,107 @@
       if (db && state.roomId) await memberRef().set({ sos: false, updatedAt: Date.now() }, { merge: true }).catch(() => {});
       toast("Alerta SOS desactivada"); closeModal("modal-sos");
     };
+
+
+    // ====== GESTOS TÁCTILES COMPENSADOS (ROTACIÓN + PINCH ZOOM) ======
+    (function setupNavTouchGestures() {
+      const wrapper = document.getElementById("map-wrapper");
+      if (!wrapper) return;
+      let dragActive = false, lastX = 0, lastY = 0;
+      let pinchActive = false, startAngle = 0, startManualRotate = 0;
+      let startDist = 0, startZoom = 0;
+
+      function touchAngle(t1, t2) {
+        return Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * 180 / Math.PI;
+      }
+
+      function touchDist(t1, t2) {
+        const dx = t2.clientX - t1.clientX;
+        const dy = t2.clientY - t1.clientY;
+        return Math.hypot(dx, dy);
+      }
+
+      wrapper.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 2) {
+          pinchActive = true;
+          dragActive = false;
+          state.touchGesturing = true;
+          startAngle = touchAngle(e.touches[0], e.touches[1]);
+          startManualRotate = manualRotate;
+          startDist = touchDist(e.touches[0], e.touches[1]);
+          startZoom = map.getZoom();
+          e.preventDefault();
+        } else if (state.navMode && e.touches.length === 1) {
+          pinchActive = false;
+          dragActive = true;
+          state.touchGesturing = true;
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+          state.followMe = false;
+          showMenus();
+        }
+      }, { passive: false });
+
+      wrapper.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 2) {
+          if (!pinchActive) {
+            pinchActive = true;
+            dragActive = false;
+            state.touchGesturing = true;
+            startAngle = touchAngle(e.touches[0], e.touches[1]);
+            startManualRotate = manualRotate;
+            startDist = touchDist(e.touches[0], e.touches[1]);
+            startZoom = map.getZoom();
+            e.preventDefault();
+            return;
+          }
+          const angle = touchAngle(e.touches[0], e.touches[1]);
+          manualRotate = (startManualRotate + (angle - startAngle)) % 360;
+          applyNavTransform();
+
+          const dist = touchDist(e.touches[0], e.touches[1]);
+          if (startDist > 15 && dist > 15) {
+            const targetZ = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), startZoom + Math.log2(dist / startDist)));
+            if (Math.abs(map.getZoom() - targetZ) > 0.08) {
+              map.setZoom(targetZ, { animate: false });
+            }
+          }
+          e.preventDefault();
+          return;
+        }
+        if (state.navMode && dragActive && e.touches.length === 1) {
+          const x = e.touches[0].clientX;
+          const y = e.touches[0].clientY;
+          const dx = x - lastX;
+          const dy = y - lastY;
+          lastX = x;
+          lastY = y;
+          const rad = (state.currentMapRotateDeg || 0) * Math.PI / 180;
+          const cos = Math.cos(-rad);
+          const sin = Math.sin(-rad);
+          const rdx = dx * cos - dy * sin;
+          const rdy = dx * sin + dy * cos;
+          map.panBy([-rdx, -rdy], { animate: false });
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      function endTouch(e) {
+        if (e.touches.length === 0) {
+          dragActive = false;
+          pinchActive = false;
+          state.touchGesturing = false;
+          applyNavTransform();
+        } else if (e.touches.length === 1 && pinchActive) {
+          pinchActive = false;
+          dragActive = true;
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+        }
+      }
+      wrapper.addEventListener("touchend", endTouch, { passive: true });
+      wrapper.addEventListener("touchcancel", endTouch, { passive: true });
+    })();
 
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
   </script>
