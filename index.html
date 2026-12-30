@@ -3,30 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MotoRuta</title>
+  <title>Tocats de gasss · MotoRuta</title>
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <style>
+    /* ====== ESTÉTICA CÓMIC "JOE BAR TEAM" · TOCATS DE GASSS ====== */
     :root {
-      --bg-card: rgba(18, 18, 22, 0.9);
-      --bg-card-solid: #16161b;
-      --text-main: #ffffff;
-      --text-muted: #a1a1aa;
-      --accent: #f97316;
-      --accent-blue: #0ea5e9;
-      --danger: #ef4444;
-      --warn: #f59e0b;
-      --ok: #22c55e;
-      --border: rgba(255, 255, 255, 0.12);
+      --bg-card: rgba(25, 22, 20, 0.94);
+      --bg-card-solid: #1e1b18;
+      --text-main: #fff8e7;
+      --text-muted: #d6cbb5;
+      --accent: #ff5722;        /* Rojo/naranja competición */
+      --accent-yellow: #ffd000; /* Amarillo cómic Joe Bar */
+      --accent-blue: #00a8e8;   /* Azul casco */
+      --danger: #e62e2d;        /* Rojo peligro */
+      --warn: #ffb703;          /* Ámbar */
+      --ok: #2ecc71;            /* Verde semáforo */
+      --ink: #0a0a0a;           /* Tinta negra de viñeta */
+      --border: #0a0a0a;
+      --comic-shadow: 3px 3px 0px #0a0a0a;
+      --comic-shadow-lg: 5px 5px 0px #0a0a0a;
     }
 
     body.light-theme {
-      --bg-card: rgba(255, 255, 255, 0.92);
-      --bg-card-solid: #ffffff;
-      --text-main: #18181b;
-      --text-muted: #52525b;
-      --border: rgba(0, 0, 0, 0.12);
+      --bg-card: rgba(255, 248, 225, 0.95);
+      --bg-card-solid: #fff8e1;
+      --text-main: #111111;
+      --text-muted: #4a4235;
+      --border: #0a0a0a;
     }
 
     * {
@@ -34,74 +39,311 @@
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Trebuchet MS", "Segoe UI", Roboto, -apple-system, sans-serif;
     }
 
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0d0d10;
+      background: #1c2026;
       color: var(--text-main);
     }
 
-    #map-wrapper {
+
+    .leaflet-tile-pane, .leaflet-map-pane {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      will-change: transform;
+    }
+    .leaflet-tile {
+      image-rendering: -webkit-optimize-contrast;
+    }
+
+        #map-wrapper {
       position: fixed;
       inset: 0;
       overflow: hidden;
-      background: #1a1a20;
+      background: #1c2026;
     }
 
+    /* Ampliado a 180vmax para evitar bordes grises al rotar y hacer zoom */
     #map {
-      width: 150vmax;
-      height: 150vmax;
+      width: 200vmax;
+      height: 200vmax;
       position: fixed;
       left: 50%;
       top: 50%;
-      margin-left: -75vmax;
-      margin-top: -75vmax;
-      transition: transform 0.35s ease-out;
+      margin-left: -100vmax;
+      margin-top: -100vmax;
+      transition: transform 0.2s ease-out;
       transform-origin: center center;
+      background: #1c2026;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      will-change: transform;
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+    }
+    #map-wrapper {
+      background: #1c2026 !important;
     }
 
+    /* ====== HUD SUPERIOR ====== */
     .hud-top {
       position: fixed;
-      top: env(safe-area-inset-top, 10px);
+      top: max(8px, env(safe-area-inset-top));
       left: 10px;
       right: 10px;
       z-index: 1000;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       pointer-events: none;
     }
 
     .hud-top > * { pointer-events: auto; }
 
-    .speed-bar { transition: opacity 0.35s ease, transform 0.35s ease; 
+    /* Placa del club estilo cómic */
+    .club-badge {
+      align-self: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-yellow);
+      color: #111;
+      border: 3px solid var(--ink);
+      border-radius: 10px;
+      padding: 3px 10px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      box-shadow: var(--comic-shadow);
+      transform: none;
+    }
+
+    .club-badge .checker {
+      display: inline-block;
+      width: 16px;
+      height: 12px;
+      border: 1.5px solid #000;
+      background-image:
+        linear-gradient(45deg, #000 25%, transparent 25%),
+        linear-gradient(-45deg, #000 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #000 75%),
+        linear-gradient(-45deg, transparent 75%, #000 75%);
+      background-size: 6px 6px;
+      background-position: 0 0, 0 3px, 3px -3px, -3px 0px;
+      background-color: #fff;
+    }
+
+    /* Lista compacta de moteros en ruta debajo de la placa */
+    .riders-strip {
+      display: none;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .riders-strip.has-riders {
       display: flex;
+    }
+    .rider-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 100%;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      box-shadow: 2px 2px 0 #000;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .rider-pill .r-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 135px;
+    }
+    .rider-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      border: 1px solid #000;
+      flex-shrink: 0;
+    }
+    .rider-pill.sos {
+      background: var(--danger);
+      color: #fff;
+    }
+    .rider-pill.sos .dot {
+      background: #fff;
+    }
+    .rider-pill.warn {
+      border-color: var(--accent-yellow);
+    }
+    .rider-pill .dist {
+      color: var(--accent-yellow);
+      font-weight: 900;
+    }
+    body.light-theme .rider-pill .dist {
+      color: #b45309;
+    }
+    body.nav-mode .riders-strip {
+      display: none !important;
+    }
+    /* Lista de moteros en modo navegador (abajo a la derecha de la redonda de Peligro, solo con UI oculta) */
+    .riders-strip-nav {
+      display: none;
+      position: fixed;
+      left: calc(50% + 56px);
+      right: 10px;
+      bottom: max(24px, env(safe-area-inset-bottom));
+      z-index: 1004;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      max-height: 96px;
+      overflow-y: auto;
+      pointer-events: auto;
+    }
+    body.nav-mode .bottom-bar.hidden-ui ~ .riders-strip-nav.has-riders {
+      display: flex;
+    }
+
+    /* Redondas flotantes en navegación con UI oculta */
+    .nav-float-badge {
+      display: none;
+      position: fixed;
+      bottom: max(26px, env(safe-area-inset-bottom));
+      z-index: 1005;
+      pointer-events: auto;
+      border: 3.5px solid #000;
+      box-shadow: 0 4px 0 #000, 0 8px 18px rgba(0,0,0,0.5);
+      user-select: none;
+    }
+    body.nav-mode .bottom-bar.hidden-ui ~ .nav-float-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #nav-speed-badge {
+      left: 14px;
+      right: auto;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      color: var(--accent-yellow);
+      font-weight: 900;
+      font-style: italic;
+      line-height: 1;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+    #nav-speed-badge .spd-num {
+      font-size: 1.65rem;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 1.5px 1.5px 0 #000;
+    }
+    #nav-speed-badge .spd-sub {
+      font-size: 0.44rem;
+      font-style: normal;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      margin-top: 2px;
+    }
+    #nav-speed-badge.over-limit {
+      background: var(--danger) !important;
+      color: #fff !important;
+      animation: pulse 0.9s infinite;
+    }
+    #nav-speed-badge.over-limit .spd-sub {
+      color: #ffe4e6;
+    }
+
+    #nav-loc-badge {
+      display: none !important;
+      right: calc(50% + 138px);
+      left: 10px;
+      min-height: 54px;
+      border-radius: 28px;
+      padding: 6px 10px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    #nav-loc-badge .loc-line {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    #nav-loc-badge .loc-limit {
+      font-size: 0.62rem;
+      color: var(--accent-yellow);
+      font-weight: 900;
+      margin-top: 1px;
+    }
+    body.light-theme #nav-loc-badge .loc-limit {
+      color: #b45309;
+    }
+
+    .speed-bar {
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      display: none !important;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       background: var(--bg-card);
-      backdrop-filter: blur(10px);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 10px 14px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      border: 3px solid var(--ink);
+      border-radius: 16px;
+      padding: 9px 13px;
+      box-shadow: var(--comic-shadow-lg);
+      position: relative;
+      overflow: hidden;
     }
 
-    .speed-main { display: flex; align-items: baseline; gap: 5px; }
+    /* Banda amarilla lateral estilo dorsal de carreras */
+    .speed-bar::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background: var(--accent-yellow);
+    }
+
+    .speed-main { display: flex; align-items: baseline; gap: 5px; padding-left: 6px; }
 
     .speed-val {
-      font-size: 2.2rem;
-      font-weight: 800;
-      color: var(--accent);
+      font-size: 2.3rem;
+      font-weight: 900;
+      font-style: italic;
+      color: var(--accent-yellow);
       line-height: 1;
       font-variant-numeric: tabular-nums;
+      text-shadow: 2px 2px 0 #000;
+    }
+    body.light-theme .speed-val {
+      color: var(--accent);
+      text-shadow: 1.5px 1.5px 0 #000;
     }
 
-    .speed-unit { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+    .speed-unit { font-size: 0.72rem; font-weight: 900; color: var(--text-muted); font-style: italic; }
 
     .hud-stats {
       display: flex;
@@ -111,49 +353,67 @@
       justify-content: flex-end;
     }
 
-    .stat-label { font-size: 0.62rem; color: var(--text-muted); font-weight: 700; letter-spacing: 0.04em; }
-    .stat-val { font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .stat-val.low-fuel { color: var(--warn); }
+    .stat-label { font-size: 0.6rem; color: var(--accent-yellow); font-weight: 900; letter-spacing: 0.05em; }
+    body.light-theme .stat-label { color: #b45309; }
+    .stat-val { font-size: 0.88rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .stat-val.low-fuel { color: var(--danger); }
 
     #nav-banner {
       display: none;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      background: #0b1220;
-      border: 2px solid var(--accent);
+      gap: 8px;
+      background: #141210;
+      border: 2.5px solid var(--accent-yellow);
       color: #fff;
-      border-radius: 16px;
-      padding: 12px 14px;
-      box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+      border-radius: 12px;
+      padding: 7px 10px;
+      box-shadow: var(--comic-shadow);
     }
 
-    body.nav-mode #nav-banner { 
-      display: flex; 
+    body.nav-mode #nav-banner {
+      display: flex;
       order: -1;
       margin-top: 0;
     }
-    body.nav-mode .speed-bar {
+    body.nav-mode .speed-bar,
+    body.nav-mode .club-badge {
       display: none;
     }
     body.nav-mode .hud-top {
-      top: max(6px, env(safe-area-inset-top));
+      top: max(4px, env(safe-area-inset-top));
     }
 
-    .nav-turn-info { display: flex; align-items: center; gap: 12px; }
-    .nav-turn-icon { font-size: 1.9rem; line-height: 1; }
-    .nav-turn-dist { font-size: 1.25rem; font-weight: 800; color: var(--accent); }
-    .nav-turn-text { font-size: 0.85rem; color: #e4e4e7; }
+    .nav-turn-info { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .nav-turn-icon { font-size: 1.45rem; line-height: 1; flex-shrink: 0; }
+    .nav-turn-dist { font-size: 1rem; font-weight: 900; font-style: italic; color: var(--accent-yellow); text-shadow: 1px 1px 0 #000; line-height: 1.1; }
+    .nav-turn-text { font-size: 0.76rem; color: #f4efe6; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .btn-exit-nav {
       background: var(--danger);
       color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-weight: 700;
-      font-size: 0.82rem;
+      border: 2px solid #000;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-weight: 900;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      box-shadow: 2px 2px 0 #000;
       cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    @media (orientation: landscape) and (max-height: 520px) {
+      body.nav-mode #nav-banner {
+        padding: 4px 8px;
+        border-width: 2px;
+        border-radius: 10px;
+        max-width: 78vw;
+      }
+      body.nav-mode .nav-turn-icon { font-size: 1.2rem; }
+      body.nav-mode .nav-turn-dist { font-size: 0.88rem; }
+      body.nav-mode .nav-turn-text { font-size: 0.7rem; }
+      body.nav-mode .btn-exit-nav { padding: 4px 8px; font-size: 0.68rem; }
     }
 
     #alert-banner {
@@ -161,13 +421,16 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      background: var(--warn);
+      background: var(--accent-yellow);
       color: #111;
-      font-weight: 800;
-      font-size: 0.88rem;
+      border: 3px solid #000;
+      font-weight: 900;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      font-style: italic;
       border-radius: 12px;
       padding: 9px 12px;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+      box-shadow: var(--comic-shadow);
       cursor: pointer;
     }
 
@@ -175,40 +438,14 @@
 
     .quick-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       overflow-x: auto;
       padding-bottom: 2px;
-      transition: opacity 0.35s ease, transform 0.35s ease;
+      transition: opacity 0.3s ease, transform 0.3s ease;
     }
 
     .quick-row.hidden-ui { opacity: 0; pointer-events: none; transform: translateY(-10px); }
     .speed-bar.hidden-ui { opacity: 0; pointer-events: none; transform: translateY(-12px); }
-
-    .chip-btn, .nav-btn-old { /* merged into chip-btn */ 
-      flex: 0 0 auto;
-      width: 68px;
-      height: 58px;
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 6px 4px;
-      font-size: 0.68rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      backdrop-filter: blur(8px);
-      text-align: center;
-      line-height: 1.1;
-    }
-    .chip-btn .ico, .nav-btn .ico { font-size: 1.15rem; line-height: 1; }
-
-    .chip-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .chip-btn.warn { background: var(--warn); color: #111; border-color: var(--warn); }
 
     .bottom-bar {
       position: fixed;
@@ -219,148 +456,336 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      transition: opacity 0.35s ease, transform 0.35s ease;
+      transition: opacity 0.3s ease, transform 0.3s ease;
     }
-    /* Botones uniformes */
+
     .chip-btn {
       flex: 1 1 0;
       min-width: 0;
-      height: 56px;
-      padding: 6px 4px;
-      border-radius: 14px;
-      font-size: 1.4rem;
-      font-weight: 700;
+      height: 54px;
+      padding: 4px 2px;
+      border-radius: 12px;
+      font-size: 1.38rem;
+      font-weight: 900;
+      line-height: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       background: var(--bg-card);
       color: var(--text-main);
-      border: 1px solid var(--border);
+      border: 2.5px solid var(--ink);
+      box-shadow: 2px 2px 0 #000;
+      cursor: pointer;
+    }
+    .chip-btn.active { background: var(--accent-yellow); color: #111; }
+    .chip-btn.warn { background: var(--danger); color: #fff; }
+
+    .chip-btn, .nav-btn, .custom-fab, .floating-action-btn {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
     }
     .nav-btn {
       flex: 1 1 0;
       min-width: 0;
-      height: 56px;
-      padding: 6px 4px;
-      border-radius: 14px;
-      font-size: 0.7rem;
-      font-weight: 700;
+      height: 54px;
+      padding: 4px 2px;
+      border-radius: 12px;
+      font-size: 0;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 2.5px solid var(--ink);
+      box-shadow: 2px 2px 0 #000;
+      cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 1.38rem; line-height: 1; pointer-events: none; }
+    .nav-btn.primary { background: var(--accent-blue); color: #fff; }
+    .nav-btn.sos { background: var(--danger); color: #fff; }
+    .nav-btn.recording { background: #dc2626; color: #fff; animation: pulse 1.2s infinite; }
+    .nav-btn.nav-active { background: var(--ok); color: #0b140d; }
+
+    #btn-danger {
+      background: var(--accent-yellow) !important;
+      color: #111 !important;
+      border: 3px solid #000 !important;
+      overflow: visible !important;
+    }
+    #btn-stop {
+      background: #00a8e8 !important;
+      color: #fff !important;
+      border: 2.5px solid #000 !important;
+    }
+    #btn-clear-route {
+      background: #4b5563;
+      color: #fff;
+    }
+
+    .bottom-row {
+      display: flex;
+      gap: 4px;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+    }
+    .chips-row { justify-content: space-between; overflow-x: visible; padding: 0; gap: 4px; }
+    .chips-row .chip-btn:last-child { margin-right: 0; }
+    .actions-row { justify-content: space-between; gap: 4px; }
+
+    .bottom-bar.hidden-ui {
+      pointer-events: none !important;
+      background: transparent !important;
+    }
+    .bottom-bar.hidden-ui .chips-row {
+      display: none !important;
+    }
+    .bottom-bar.hidden-ui .actions-row {
+      display: block !important;
+      height: 0 !important;
+      overflow: visible !important;
+    }
+    .bottom-bar.hidden-ui .nav-btn:not(#btn-danger) {
+      display: none !important;
+    }
+    .bottom-bar.hidden-ui #btn-danger { display: none !important; }
+    .bottom-bar.hidden-ui #btn-danger-disabled {
+      position: fixed !important;
+      left: 50% !important;
+      bottom: max(18px, env(safe-area-inset-bottom)) !important;
+      transform: translateX(-50%) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 1px !important;
+      width: 86px !important;
+      height: 86px !important;
+      min-width: 86px !important;
+      min-height: 86px !important;
+      padding: 4px !important;
+      border-radius: 50% !important;
+      border: 4px solid #000 !important;
+      background: var(--accent-yellow) !important;
+      color: #111 !important;
+      font-size: 0.62rem !important;
+      font-weight: 900 !important;
+      line-height: 1 !important;
+      letter-spacing: -0.02em !important;
+      pointer-events: auto !important;
+      z-index: 1005 !important;
+      box-shadow: 0 5px 0 #000, 0 10px 24px rgba(0,0,0,0.55) !important;
+      overflow: hidden !important;
+    }
+    .bottom-bar.hidden-ui #btn-danger .ico {
+      font-size: 1.5rem !important;
+      line-height: 1 !important;
+    }
+
+    body.family-mode #btn-record,
+    body.family-mode #btn-fuel { display: none; }
+
+    /* ====== BOTONES FLOTANTES ARRASTRABLES (PELIGRO & PARADA) ====== */
+    .floating-action-btn {
+      position: fixed;
+      z-index: 1006;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 3.5px solid #000;
+      box-shadow: 0 5px 0 #000, 0 10px 22px rgba(0,0,0,0.55);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 2px;
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border);
+      font-size: 0.46rem;
+      font-weight: 900;
+      line-height: 1;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.12s ease, opacity 0.2s ease;
     }
-    .nav-btn .ico { font-size: 1.2rem; }
-    #btn-danger {
-      background: #f59e0b !important;
-      color: #111 !important;
-      border: none !important;
+    .floating-action-btn:active { cursor: grabbing; transform: scale(0.95); }
+    .floating-action-btn .ico { font-size: 1.45rem; line-height: 1; pointer-events: none; }
+    .floating-action-btn span { pointer-events: none; }
+    #fab-danger {
+      background: var(--accent-yellow);
+      color: #111;
+      right: 14px;
+      bottom: 270px;
     }
-
-
-    .bottom-row {
-      display: flex;
-      gap: 6px;
-      justify-content: center;
-      flex-wrap: wrap;
+    #fab-stop {
+      background: #00a8e8;
+      color: #fff;
+      right: 14px;
+      bottom: 360px;
     }
-    .chips-row { 
-      justify-content: space-between; 
-      overflow-x: auto; 
-      padding-bottom: 2px; 
+    #fab-stop.requested {
+      background: #f97316;
+      color: #fff;
+      animation: pulse 1s infinite;
     }
-    .chips-row .chip-btn { 
-      flex: 1 1 0; 
-      min-width: 0; 
-    }
-    .actions-row { justify-content: space-between; }
-
-    .bottom-bar.hidden-ui .chips-row {
-      display: none !important;
-    }
-    .bottom-bar.hidden-ui .nav-btn:not(#btn-danger) {
+    body.menus-open .floating-action-btn:not(#fab-speed),
+    body.menus-open .custom-fab {
       opacity: 0;
       pointer-events: none;
-      position: absolute;
+      transform: scale(0.8);
     }
-    .bottom-bar.hidden-ui {
+    /* Papelera para quitar redondas flotantes */
+    #fab-trash {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) scale(0.85);
+      z-index: 2500;
       display: flex;
-      justify-content: center;
       align-items: center;
-      left: 0;
-      right: 0;
-    }
-    .bottom-bar.hidden-ui .actions-row {
       justify-content: center;
-      width: 100%;
-    }
-    .bottom-bar.hidden-ui {
-      position: fixed !important;
-      left: 0 !important;
-      right: 0 !important;
-      bottom: max(16px, env(safe-area-inset-bottom)) !important;
-      display: flex !important;
-      justify-content: center !important;
-      align-items: center !important;
-      width: 100% !important;
+      gap: 6px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      background: rgba(230, 46, 45, 0.94);
+      color: #fff;
+      border: 3px solid #000;
+      box-shadow: 0 5px 0 #000, 0 10px 24px rgba(0,0,0,0.6);
+      font-weight: 900;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      opacity: 0;
       pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease, background 0.15s ease;
     }
-    .bottom-bar.hidden-ui #btn-danger {
-      width: 80px !important;
-      height: 80px !important;
-      border-radius: 50% !important;
-      font-size: 0.85rem !important;
-      margin: 0 !important;
-      position: static !important;
-      transform: none !important;
-      pointer-events: auto;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    #fab-trash.visible {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
     }
-    .bottom-bar.hidden-ui .actions-row,
-    .bottom-bar.hidden-ui .chips-row {
-      display: contents;
+    #fab-trash.hover {
+      background: #ff1e1e;
+      transform: translateX(-50%) scale(1.1);
     }
-
-    .nav-btn-old { /* merged into chip-btn */ 
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 4px;
+    /* Fantasma de arrastre desde la barra inferior */
+    #fab-drag-ghost {
+      position: fixed;
+      z-index: 2600;
+      min-width: 82px;
+      height: 76px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 3.5px solid #000;
+      box-shadow: 0 6px 0 #000, 0 12px 24px rgba(0,0,0,0.65);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      background: var(--accent-yellow);
+      color: #111;
+      font-size: 0.52rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      pointer-events: none;
+      transform: translate(-50%, -115%) scale(1.05);
+    }
+    #fab-drag-ghost .ico { font-size: 1.45rem; line-height: 1; }
+    .custom-fab {
+      position: fixed;
+      z-index: 1006;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 3.5px solid #000;
+      box-shadow: 0 5px 0 #000, 0 10px 22px rgba(0,0,0,0.55);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      font-size: 0.7rem;
-      font-weight: 700;
-      cursor: pointer;
-      backdrop-filter: blur(10px);
-      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+      gap: 2px;
+      font-size: 0.39rem;
+      font-weight: 900;
+      line-height: 1;
+      text-transform: uppercase;
+      letter-spacing: -0.04em;
+      background: var(--bg-card);
+      color: var(--text-main);
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.12s ease, opacity 0.2s ease;
+    }
+    .custom-fab:active { cursor: grabbing; transform: scale(0.94); }
+    .custom-fab .ico { font-size: 1.65rem; line-height: 1; pointer-events: none; }
+    .custom-fab span:not(.ico) { pointer-events: none; max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+    .custom-fab.tone-yellow { background: var(--accent-yellow); color: #111; }
+    .custom-fab.tone-blue { background: #00a8e8; color: #fff; }
+    .custom-fab.tone-red { background: var(--danger); color: #fff; }
+    .custom-fab.tone-green { background: var(--ok); color: #09150b; }
+    .custom-fab.requested { background: #f97316 !important; color: #fff !important; animation: pulse 1s infinite; }
+    #fab-speed {
+      background: var(--bg-card);
+      color: var(--accent-yellow);
+      left: 14px;
+      bottom: 270px;
+      z-index: 1007;
+      font-style: italic;
+    }
+    #fab-speed .spd-val {
+      font-size: 1.55rem;
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 1.5px 1.5px 0 #000;
+      pointer-events: none;
+    }
+    #fab-speed.over-limit {
+      background: var(--danger) !important;
+      color: #fff !important;
+      animation: pulse 0.9s infinite;
     }
 
-    .nav-btn .ico { font-size: 1.25rem; line-height: 1; }
-    .nav-btn.primary { background: var(--accent-blue); color: #fff; border-color: transparent; }
-    .nav-btn.sos { background: var(--danger); color: #fff; border-color: transparent; }
-    .nav-btn.recording { background: #dc2626; color: #fff; animation: pulse 1.2s infinite; }
-    .nav-btn.nav-active { background: var(--ok); color: #0b140d; border-color: transparent; }
-
-    body.family-mode #btn-record,
-    body.family-mode #btn-fuel { display: none; }
+    /* ====== MODO SOLO LECTURA / AHORRO DE BATERÍA ====== */
+    body.readonly-mode #btn-record,
+    body.readonly-mode #btn-tilt,
+    body.readonly-mode #btn-fuel,
+    body.readonly-mode #btn-spots,
+    body.readonly-mode #btn-gas,
+    body.readonly-mode #btn-gpx,
+    body.readonly-mode #btn-clear-route,
+    body.readonly-mode #btn-rotate-map,
+    body.readonly-mode .hud-stats {
+      display: none !important;
+    }
+    body.readonly-mode .club-badge::after {
+      content: " · SOLO LECTURA";
+      font-size: 0.65rem;
+      color: #00a8e8;
+      font-style: normal;
+      margin-left: 4px;
+    }
+    #btn-readonly.active {
+      background: #00a8e8;
+      color: #fff;
+    }
 
     @keyframes pulse {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.65; }
     }
 
+    /* #btn-rotate-map integrado ahora en .chips-row */
+
+    /* ====== MODALES ESTILO VIÑETA ====== */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.65);
+      background: rgba(0,0,0,0.72);
       z-index: 2000;
       display: none;
       align-items: flex-end;
@@ -377,49 +802,60 @@
       overflow-y: auto;
       background: var(--bg-card-solid);
       color: var(--text-main);
-      border: 1px solid var(--border);
-      border-radius: 20px;
+      border: 3.5px solid #000;
+      border-radius: 18px;
       padding: 18px;
       display: flex;
       flex-direction: column;
       gap: 10px;
+      box-shadow: 6px 6px 0 #000;
     }
 
-    .modal-header { display: flex; justify-content: space-between; align-items: center; }
-    .modal-header h3 { font-size: 1.1rem; }
-    .close-btn { background: transparent; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2.5px dashed rgba(255, 208, 0, 0.35);
+      padding-bottom: 8px;
+    }
+    .modal-header h3 { font-size: 1.12rem; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 0.02em; }
+    .close-btn { background: transparent; border: none; color: var(--accent-yellow); font-size: 1.65rem; font-weight: 900; cursor: pointer; }
+    body.light-theme .close-btn { color: #111; }
 
-    label { font-size: 0.8rem; color: var(--text-muted); font-weight: 700; }
+    label { font-size: 0.78rem; color: var(--text-muted); font-weight: 800; text-transform: uppercase; }
 
     input[type="text"], input[type="number"], textarea, select {
       width: 100%;
-      padding: 11px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: rgba(255,255,255,0.06);
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 2.5px solid #000;
+      background: rgba(255,255,255,0.08);
       color: var(--text-main);
       font-size: 0.95rem;
+      font-weight: 700;
     }
 
     body.light-theme input[type="text"],
     body.light-theme input[type="number"],
     body.light-theme textarea,
-    body.light-theme select { background: #f4f4f5; color: #18181b; }
+    body.light-theme select { background: #fff; color: #111; }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
     .fuel-summary {
-      background: rgba(255,255,255,0.05);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      background: rgba(255,208,0,0.08);
+      border: 2.5px solid #000;
+      border-radius: 12px;
       padding: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      box-shadow: 2px 2px 0 #000;
     }
 
-    .fuel-range-val { font-size: 1.5rem; font-weight: 800; color: var(--accent); }
+    .fuel-range-val { font-size: 1.5rem; font-weight: 900; font-style: italic; color: var(--accent-yellow); text-shadow: 1.5px 1.5px 0 #000; }
+    body.light-theme .fuel-range-val { color: var(--accent); text-shadow: none; }
 
     .log-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
     .log-row {
@@ -427,25 +863,26 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      border: 1px solid var(--border);
+      border: 2px solid #000;
       border-radius: 10px;
       padding: 8px 10px;
       font-size: 0.82rem;
+      background: rgba(255,255,255,0.04);
     }
 
     .log-del {
       background: var(--danger);
       color: #fff;
-      border: none;
+      border: 2px solid #000;
       border-radius: 8px;
       padding: 5px 8px;
-      font-size: 0.75rem;
-      font-weight: 700;
+      font-size: 0.72rem;
+      font-weight: 900;
       cursor: pointer;
     }
 
     .group-avg-box {
-      border: 1px solid var(--border);
+      border: 2px solid #000;
       border-radius: 12px;
       padding: 10px 12px;
       background: rgba(255,255,255,0.04);
@@ -459,21 +896,22 @@
 
     .tilt-box {
       background: rgba(255,255,255,0.05);
-      border: 1px solid var(--border);
-      border-radius: 16px;
+      border: 2.5px solid #000;
+      border-radius: 14px;
       padding: 14px;
       text-align: center;
       display: flex;
       flex-direction: column;
       gap: 6px;
+      box-shadow: 2px 2px 0 #000;
     }
 
-    .tilt-angle { font-size: 2.3rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
-    .tilt-bar-track { position: relative; height: 12px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
+    .tilt-angle { font-size: 2.3rem; font-weight: 900; font-style: italic; color: var(--accent-yellow); font-variant-numeric: tabular-nums; text-shadow: 2px 2px 0 #000; }
+    .tilt-bar-track { position: relative; height: 14px; border-radius: 999px; background: rgba(0,0,0,0.45); border: 2px solid #000; overflow: hidden; }
     .tilt-bar-fill {
       position: absolute;
       top: 0; bottom: 0;
-      width: 14px; margin-left: -7px; left: 50%;
+      width: 16px; margin-left: -8px; left: 50%;
       border-radius: 999px;
       background: var(--ok);
       transition: left 0.12s linear, background 0.12s linear;
@@ -483,55 +921,76 @@
       width: 100%;
       padding: 12px;
       border-radius: 12px;
-      border: none;
-      font-weight: 800;
-      font-size: 0.95rem;
+      border: 2.5px solid #000;
+      box-shadow: var(--comic-shadow);
+      font-weight: 900;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      font-style: italic;
       cursor: pointer;
       background: var(--accent);
       color: #fff;
     }
+    .action-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
 
-    .action-btn.secondary { background: rgba(255,255,255,0.12); color: var(--text-main); }
+    .action-btn.secondary { background: rgba(255,255,255,0.14); color: var(--text-main); }
+    body.light-theme .action-btn.secondary { background: #e5e7eb; color: #111; }
     .action-btn.ok { background: var(--ok); color: #09150b; }
     .action-btn.danger { background: var(--danger); color: #fff; }
 
-    .spot-item { border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .spot-item { border: 2.5px solid #000; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 2px 2px 0 #000; }
     .spot-links { display: flex; gap: 6px; flex-wrap: wrap; }
     .spot-links a, .spot-links button {
       flex: 1 1 30%;
       text-align: center;
       text-decoration: none;
       padding: 8px 8px;
-      border-radius: 10px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      border: none;
+      border-radius: 9px;
+      font-size: 0.76rem;
+      font-weight: 900;
+      border: 2px solid #000;
       cursor: pointer;
     }
 
     .link-gmaps { background: #2563eb; color: #fff; }
     .link-waze { background: #06b6d4; color: #062129; }
-    .link-go { background: var(--accent); color: #fff; }
+    .link-go { background: var(--accent-yellow); color: #111; }
     .link-del { background: var(--danger); color: #fff; }
 
+    /* Toast recolocado para no tapar los giros en modo navegador */
     #toast {
       position: fixed;
-      top: 120px;
+      bottom: 150px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0,0,0,0.85);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 700;
+      background: var(--accent-yellow);
+      color: #111;
+      border: 2.5px solid #000;
+      box-shadow: var(--comic-shadow);
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 900;
       z-index: 3000;
       display: none;
       white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .rider-arrow-wrap { width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; }
-    .rider-arrow { width: 36px; height: 36px; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.65)); transition: transform 0.25s linear; }
+    .rider-arrow { width: 36px; height: 36px; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.75)); transition: transform 0.25s linear; }
+    .leaflet-tooltip.rider-tooltip {
+      max-width: 120px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 800;
+      border: 2px solid #000;
+      border-radius: 8px;
+      padding: 1px 6px;
+    }
     .leaflet-control-attribution { display: none !important; }
   </style>
 </head>
@@ -542,6 +1001,9 @@
   </div>
 
   <div class="hud-top">
+    <div class="club-badge"><span class="checker"></span> Tocats de gasss</div>
+    <div id="riders-strip" class="riders-strip"></div>
+
     <div class="speed-bar" id="speed-bar">
       <div class="speed-main">
         <span class="speed-val" id="speed-val">0</span>
@@ -556,26 +1018,12 @@
       </div>
     </div>
 
-    <div id="nav-banner">
-      <div class="nav-turn-info">
-        <div class="nav-turn-icon" id="nav-icon">⬆️</div>
-        <div>
-          <div class="nav-turn-dist" id="nav-dist">-- m</div>
-          <div class="nav-turn-text" id="nav-text">Sigue la ruta marcada</div>
-        </div>
-      </div>
-      <button class="btn-exit-nav" id="btn-exit-nav">Salir</button>
-    </div>
-
     <div id="alert-banner" title="Toca para cerrar"></div>
-
   </div>
 
-  
-  <button id="btn-rotate-map" style="position:fixed; bottom:128px; right:14px; z-index:1001; width:52px; height:52px; border-radius:50%; background:#1e293b; color:#fff; border:1px solid #475569; font-size:1.4rem; box-shadow:0 4px 12px rgba(0,0,0,0.4);">🔄</button>
+
 
   <div class="bottom-bar" id="bottom-bar">
-    <!-- Fila superior: opciones rápidas -->
     <div class="bottom-row chips-row" id="quick-row">
       <button class="chip-btn active" id="btn-voice" title="Voz">🔊</button>
       <button class="chip-btn" id="btn-tilt" title="Inclinación">📐</button>
@@ -583,21 +1031,31 @@
       <button class="chip-btn" id="btn-spots" title="Bares">🍴</button>
       <button class="chip-btn" id="btn-offline" title="Offline">☁️</button>
       <button class="chip-btn" id="btn-gas" title="Gasolineras">🗺️</button>
-      <button class="chip-btn" id="btn-wakelock" title="Pantalla">📱</button>
+      <button class="chip-btn active" id="btn-wakelock" title="Pantalla">📱</button>
       <button class="chip-btn" id="btn-layer" title="Capa">🗺️</button>
-      <button class="chip-btn" id="btn-theme" title="Tema">☀️</button>
+      <button class="chip-btn" id="btn-readonly" title="Solo lectura / Ahorro">🔋</button>
+      <button class="chip-btn" id="btn-rotate-map" title="Girar mapa 90°">🔄</button>
     </div>
-    <!-- Fila inferior: acciones principales -->
     <div class="bottom-row actions-row">
       <button class="nav-btn" id="btn-center"><span class="ico">🎯</span>Centrar</button>
       <button class="nav-btn" id="btn-gpx"><span class="ico">🗺️</span>GPX</button>
       <button class="nav-btn" id="btn-group"><span class="ico">👥</span>Grupo</button>
       <button class="nav-btn" id="btn-record"><span class="ico">⏺️</span>Grabar</button>
-      <button class="nav-btn primary" id="btn-nav"><span class="ico">🧭</span>Navegar</button>
-      <button class="nav-btn" id="btn-danger" style="background:#f59e0b;color:#111;"><span class="ico">⚠️</span>Peligro</button>
+      <button class="nav-btn" id="btn-clear-route"><span class="ico">🗑️</span>Borrar</button>
+      <button class="nav-btn" id="btn-danger"><span class="ico">⚠️</span>Peligro</button>
+      <button class="nav-btn" id="btn-stop"><span class="ico">☕</span>Parada</button>
       <button class="nav-btn sos" id="btn-sos"><span class="ico">🚨</span>SOS</button>
+      <button class="nav-btn" id="btn-theme" title="Tema"><span class="ico">☀️</span>Tema</button>
     </div>
   </div>
+
+  <div id="custom-fabs-layer"></div>
+  <div id="fab-trash">🗑️ Soltar para quitar</div>
+  <div id="fab-drag-ghost"><span class="ico"></span><span class="lbl"></span></div>
+  <button id="fab-speed" class="floating-action-btn" title="Velocidad actual · Arrastra para mover">
+    <span class="spd-val" id="fab-speed-val">0</span>
+    <span>KM/H</span>
+  </button>
 
   <input type="file" id="gpx-input" accept=".gpx" style="display:none" />
   <div id="toast"></div>
@@ -615,7 +1073,7 @@
         <div class="tilt-angle" id="tilt-modal-val">0°</div>
         <div class="tilt-bar-track"><div class="tilt-bar-fill" id="tilt-bar"></div></div>
         <div style="font-size:0.76rem;color:var(--text-muted);" id="tilt-status">
-          Coloca el móvil en el soporte (con su inclinación de lectura) y calibra 0° en recta.
+          Coloca el móvil en el soporte y calibra 0° en recta.
         </div>
       </div>
 
@@ -668,7 +1126,7 @@
 
       <button class="action-btn" id="btn-save-fuel">Guardar configuración</button>
 
-      <hr style="border:none;border-top:1px solid var(--border);margin:4px 0;" />
+      <hr style="border:none;border-top:2px dashed rgba(255,208,0,0.25);margin:4px 0;" />
       <label>Registro de repostajes (calcula media inicial)</label>
       <div class="grid-2">
         <div><label>Litros repostados (L)</label><input type="number" id="refill-liters" step="0.1" min="0.5" max="60" placeholder="Ej. 14.5" /></div>
@@ -683,13 +1141,13 @@
   <div class="modal-backdrop" id="modal-group">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>👥 Grupo en Tiempo Real</h3>
+        <h3>🏁 Tocats de gasss · Grupo</h3>
         <button class="close-btn" data-close="modal-group">&times;</button>
       </div>
       <label>Tu nombre / moto</label>
       <input type="text" id="input-name" placeholder="Ej. Carlos (Diversion)" />
       <label>Código de sala</label>
-      <input type="text" id="input-room" placeholder="Ej. tocatsdegas" />
+      <input type="text" id="input-room" placeholder="Ej. tocatsdegasss" />
 
       <div class="grid-2">
         <div>
@@ -713,7 +1171,7 @@
       <button class="action-btn" id="btn-join-room">Entrar / Guardar ajustes</button>
       <button class="action-btn secondary" id="btn-copy-family">📋 Copiar enlace Familia (solo mi moto)</button>
       <button class="action-btn secondary" id="btn-open-admin">🔑 Generar códigos</button>
-      <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;" />
+      <hr style="border:none;border-top:2px dashed rgba(255,208,0,0.25);margin:6px 0;" />
       <button class="action-btn" id="btn-upload-route">📤 Subir ruta al grupo</button>
       <button class="action-btn secondary" id="btn-download-route">📥 Descargar ruta del grupo</button>
       <button class="action-btn danger" id="btn-leave-room">Salir de la sala</button>
@@ -740,7 +1198,6 @@
     </div>
   </div>
 
-
   <!-- MODAL ZONAS OFFLINE -->
   <div class="modal-backdrop" id="modal-offline">
     <div class="modal-card">
@@ -750,21 +1207,6 @@
       </div>
       <button class="action-btn" id="btn-download-zone">Descargar zona visible</button>
       <div id="offline-zones-list" style="margin-top:10px; display:flex; flex-direction:column; gap:6px; max-height:50vh; overflow-y:auto;"></div>
-    </div>
-  </div>
-
-
-  <!-- MODAL PELIGRO -->
-  <div class="modal-backdrop" id="modal-danger">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3>⚠️ Avisar Peligro al Grupo</h3>
-        <button class="close-btn" data-close="modal-danger">&times;</button>
-      </div>
-      <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Se enviará a todos los de la sala y les hablará por voz.</p>
-      <button class="action-btn" id="btn-danger-objeto" style="background:#f59e0b;color:#111;">🪨 Objeto en la calzada</button>
-      <button class="action-btn" id="btn-danger-radar" style="background:#ef4444;">🚔 Radar / Policía</button>
-      <button class="action-btn danger" id="btn-danger-general">⚠️ Peligro general</button>
     </div>
   </div>
 
@@ -783,16 +1225,14 @@
     </div>
   </div>
 
-
-
   <!-- MODAL CONDICIONES -->
   <div class="modal-backdrop" id="modal-terms" style="align-items:center; background:rgba(0,0,0,0.88);">
     <div class="modal-card" style="max-width:400px; max-height:85vh;">
       <div class="modal-header">
-        <h3>Condiciones de uso</h3>
+        <h3>🏁 Tocats de gasss · Aviso</h3>
       </div>
       <div style="font-size:0.86rem; line-height:1.45; color:var(--text-main); overflow-y:auto; max-height:50vh; padding-right:4px;">
-        <p><strong>MotoRuta</strong> es una aplicación de apoyo para salidas en moto entre amigos.</p>
+        <p><strong>MotoRuta (Tocats de gasss)</strong> es una aplicación de apoyo para salidas en moto entre amigos.</p>
         <p style="margin-top:8px;">Al usar esta app aceptas lo siguiente:</p>
         <ul style="margin:8px 0 8px 18px;">
           <li>Tu ubicación se puede compartir en tiempo real con los miembros de la sala en la que estés.</li>
@@ -801,7 +1241,6 @@
           <li>Usas la aplicación bajo tu propia responsabilidad. El desarrollador no se hace responsable de accidentes, pérdidas o daños derivados de su uso.</li>
           <li>Puedes salir de la sala en cualquier momento para dejar de compartir tu ubicación.</li>
         </ul>
-        <p>Esta app está destinada únicamente a un grupo reducido de amigos y no es un servicio público.</p>
       </div>
       <button class="action-btn ok" id="btn-accept-terms" style="margin-top:10px;">Acepto las condiciones</button>
     </div>
@@ -811,18 +1250,17 @@
   <div class="modal-backdrop" id="modal-activation" style="align-items:center; background:rgba(0,0,0,0.85);">
     <div class="modal-card" style="max-width:380px;">
       <div class="modal-header">
-        <h3>🔐 Activación MotoRuta</h3>
+        <h3>🔐 Activación Tocats de gasss</h3>
       </div>
       <div id="activation-user-view">
         <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:8px;">
-          Esta app es solo para el grupo de amigos moteros. Introduce el código de activación que te han dado.
+          Esta app es solo para el grupo motero Tocats de gasss. Introduce el código de activación que te han dado.
         </p>
         <input type="text" id="activation-code" placeholder="Código de activación" autocomplete="off" style="text-transform:uppercase; letter-spacing:1px;" />
         <button class="action-btn" id="btn-activate">Activar</button>
         <div id="activation-msg" style="font-size:0.85rem; color:var(--danger); min-height:1.2em;"></div>
       </div>
 
-      <!-- Panel admin (solo con código maestro) -->
       <div id="activation-admin-view" style="display:none;">
         <p style="font-size:0.9rem; color:var(--ok); margin-bottom:8px; font-weight:700;">
           Modo Administrador
@@ -830,9 +1268,9 @@
         <label>Nota (nombre del amigo, opcional)</label>
         <input type="text" id="admin-note" placeholder="Ej. Carlos" />
         <button class="action-btn ok" id="btn-generate-code">Generar nuevo código</button>
-        <div id="generated-code-box" style="margin-top:10px; padding:10px; background:rgba(255,255,255,0.08); border-radius:10px; text-align:center; font-size:1.1rem; font-weight:800; letter-spacing:1px; display:none;"></div>
+        <div id="generated-code-box" style="margin-top:10px; padding:10px; background:rgba(255,255,255,0.08); border:2px solid #000; border-radius:10px; text-align:center; font-size:1.1rem; font-weight:800; letter-spacing:1px; display:none;"></div>
 
-        <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+        <hr style="border:none;border-top:2px dashed rgba(255,208,0,0.25);margin:12px 0;" />
         <label>Cambiar código maestro</label>
         <input type="text" id="new-master-code" placeholder="Nuevo código maestro" style="text-transform:uppercase;" />
         <button class="action-btn secondary" id="btn-change-master">Guardar nuevo código maestro</button>
@@ -848,8 +1286,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
-
-    // Almacenamiento seguro (respaldo si localStorage está bloqueado)
     const safeStorage = (() => {
       const mem = {};
       let ls = null;
@@ -902,7 +1338,6 @@
     }
 
     // ====== SISTEMA DE ACTIVACIÓN ======
-
     const DEFAULT_MASTER = "MASTERMOTO2026";
     function getMasterCode() {
       return (safeStorage.getItem("mr_master_code") || DEFAULT_MASTER).toUpperCase();
@@ -918,7 +1353,6 @@
     const ACTIVATION_KEY = "mr_activated";
     const isActivated = safeStorage.getItem(ACTIVATION_KEY) === "1";
 
-    // Si ya se identificó como master antes, no volver a preguntar
     if (safeStorage.getItem("mr_is_master") === "1" && isActivated) {
       setTimeout(() => {
         const adminView = document.getElementById("activation-admin-view");
@@ -930,58 +1364,35 @@
       }, 500);
     }
 
-
     // ====== CONDICIONES DE USO ======
     const TERMS_KEY = "mr_terms_accepted";
     const termsAccepted = safeStorage.getItem(TERMS_KEY) === "1";
 
-    function showTermsModal() {
-      const m = document.getElementById("modal-terms");
-      if (m) m.classList.add("open");
-    }
-    function hideTermsModal() {
-      const m = document.getElementById("modal-terms");
-      if (m) m.classList.remove("open");
-    }
+    function showTermsModal() { const m = document.getElementById("modal-terms"); if (m) m.classList.add("open"); }
+    function hideTermsModal() { const m = document.getElementById("modal-terms"); if (m) m.classList.remove("open"); }
 
     document.getElementById("btn-accept-terms").onclick = () => {
       safeStorage.setItem(TERMS_KEY, "1");
       hideTermsModal();
-      // Después de aceptar, comprobar activación
-      if (!isActivated) {
-        showActivationModal();
-      }
+      if (!isActivated) showActivationModal();
     };
 
-    function showActivationModal() {
-      const modal = document.getElementById("modal-activation");
-      if (modal) modal.classList.add("open");
-    }
-    function hideActivationModal() {
-      const modal = document.getElementById("modal-activation");
-      if (modal) modal.classList.remove("open");
-    }
+    function showActivationModal() { const modal = document.getElementById("modal-activation"); if (modal) modal.classList.add("open"); }
+    function hideActivationModal() { const modal = document.getElementById("modal-activation"); if (modal) modal.classList.remove("open"); }
 
     function generateRandomCode(length = 8) {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let result = "";
-      for (let i = 0; i < length; i++) {
-        result += chars.charAt(Math.floor(Math.random() * chars.length));
-      }
+      for (let i = 0; i < length; i++) result += chars.charAt(Math.floor(Math.random() * chars.length));
       return result;
     }
 
     async function tryActivate(code) {
       const msgEl = document.getElementById("activation-msg");
       code = (code || "").trim().toUpperCase();
-      if (!code) {
-        msgEl.textContent = "Introduce un código";
-        return;
-      }
+      if (!code) { msgEl.textContent = "Introduce un código"; return; }
 
-      // Código maestro → panel admin
       if (code === getMasterCode()) {
-        // Activar también el dispositivo del administrador y recordar que es master
         safeStorage.setItem(ACTIVATION_KEY, "1");
         safeStorage.setItem("mr_activation_code", "MASTER");
         safeStorage.setItem("mr_is_master", "1");
@@ -992,29 +1403,15 @@
         return;
       }
 
-      if (!db) {
-        msgEl.textContent = "Sin conexión a Firebase. Revisa internet.";
-        return;
-      }
+      if (!db) { msgEl.textContent = "Sin conexión a Firebase. Revisa internet."; return; }
       msgEl.textContent = "Comprobando...";
       try {
         const docRef = db.collection("activationCodes").doc(code);
         const snap = await docRef.get();
-        if (!snap.exists) {
-          msgEl.textContent = "Código no válido";
-          return;
-        }
+        if (!snap.exists) { msgEl.textContent = "Código no válido"; return; }
         const data = snap.data() || {};
-        if (data.used === true) {
-          msgEl.textContent = "Este código ya ha sido usado";
-          return;
-        }
-        await docRef.set({
-          used: true,
-          usedAt: Date.now(),
-          deviceId: deviceId,
-          userId: userId
-        }, { merge: true });
+        if (data.used === true) { msgEl.textContent = "Este código ya ha sido usado"; return; }
+        await docRef.set({ used: true, usedAt: Date.now(), deviceId, userId }, { merge: true });
         safeStorage.setItem(ACTIVATION_KEY, "1");
         safeStorage.setItem("mr_activation_code", code);
         msgEl.textContent = "";
@@ -1027,18 +1424,12 @@
     }
 
     async function generateNewCode() {
-      if (!db) {
-        toast("Sin conexión a Firebase");
-        return;
-      }
+      if (!db) { toast("Sin conexión a Firebase"); return; }
       const note = document.getElementById("admin-note").value.trim();
       const newCode = generateRandomCode(8);
       try {
         await db.collection("activationCodes").doc(newCode).set({
-          createdAt: Date.now(),
-          note: note || "Sin nota",
-          used: false,
-          createdBy: "master"
+          createdAt: Date.now(), note: note || "Sin nota", used: false, createdBy: "master"
         });
         const box = document.getElementById("generated-code-box");
         box.style.display = "block";
@@ -1051,20 +1442,13 @@
       }
     }
 
-    document.getElementById("btn-activate").onclick = () => {
-      tryActivate(document.getElementById("activation-code").value);
-    };
-    document.getElementById("activation-code").addEventListener("keypress", (e) => {
-      if (e.key === "Enter") tryActivate(e.target.value);
-    });
-
+    document.getElementById("btn-activate").onclick = () => tryActivate(document.getElementById("activation-code").value);
+    document.getElementById("activation-code").addEventListener("keypress", (e) => { if (e.key === "Enter") tryActivate(e.target.value); });
     document.getElementById("btn-generate-code").onclick = generateNewCode;
-
     document.getElementById("btn-change-master").onclick = () => {
       const input = document.getElementById("new-master-code");
       const msg = document.getElementById("master-change-msg");
-      const newCode = input.value.trim();
-      if (setMasterCode(newCode)) {
+      if (setMasterCode(input.value.trim())) {
         msg.textContent = "Código maestro cambiado a: " + getMasterCode();
         input.value = "";
         toast("Código maestro actualizado", 2500);
@@ -1072,20 +1456,12 @@
         msg.textContent = "El código debe tener al menos 4 caracteres";
       }
     };
-    document.getElementById("btn-admin-close").onclick = () => {
-      hideActivationModal();
-    };
+    document.getElementById("btn-admin-close").onclick = () => hideActivationModal();
 
     const hasSavedActivation = safeStorage.getItem(ACTIVATION_KEY) === "1" || safeStorage.getItem("mr_is_master") === "1";
-    if (!termsAccepted) {
-      showTermsModal();
-      hideActivationModal();
-    } else if (!hasSavedActivation) {
-      showActivationModal();
-    } else {
-      safeStorage.setItem(ACTIVATION_KEY, "1");
-      hideActivationModal();
-    }
+    if (!termsAccepted) { showTermsModal(); hideActivationModal(); }
+    else if (!hasSavedActivation) { showActivationModal(); }
+    else { safeStorage.setItem(ACTIVATION_KEY, "1"); hideActivationModal(); }
 
     const STALE_MEMBER_MS = 3 * 60 * 1000;
     const savedFuel = JSON.parse(safeStorage.getItem("mr_fuel") || "null");
@@ -1135,12 +1511,18 @@
       roadLink: { key: "", coords: [], steps: [], distanceM: 0, fetchedAt: 0, lastOrigin: null, pending: false },
       membersData: new Map(),
       memberMarkers: new Map(),
+      groupGapState: new Map(),
+      routeOffState: new Map(),
       spots: JSON.parse(safeStorage.getItem("mr_spots") || "[]"),
       fuel: savedFuel || { model: "Moto", avgL100: 5.5, tankL: 20, currentL: 20, warnKm: 55 },
       fuelLogs: Array.isArray(savedFuelLogs) ? savedFuelLogs : [],
       fuelAlertSpoken: false,
-      wakeLock: null, isSat: false, hideTimer: null, alertTimer: null,
-      lastAlertKey: "", lastAlertAt: 0, lastSync: 0,
+      wakeLock: null,
+      wakeDesired: safeStorage.getItem("mr_wake_desired") !== "0",
+      isSat: false, hideTimer: null, alertTimer: null,
+      lastAlertKey: "", lastAlertAt: 0,
+      lastSync: 0, lastSyncedPos: null,
+      lastDangerSentAt: 0,
       unsubMembers: null, unsubSpots: null
     };
 
@@ -1149,22 +1531,23 @@
       state.followMe = false;
     }
 
-    const map = L.map("map", { zoomControl: false, attributionControl: false, zoomSnap: 0.25, zoomDelta: 0.5 }).setView([state.lat, state.lng], 13);
-    const esriStreetLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
-    const satLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
+    // zoomSnap 0.5 para evitar teselas grises intermedias en ArcGIS/WebView
+    const map = L.map("map", { zoomControl: false, attributionControl: false, zoomSnap: 0.5, zoomDelta: 0.5 }).setView([state.lat, state.lng], 13);
+    const esriStreetLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, keepBuffer: 6, updateWhenIdle: false });
+    const satLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, keepBuffer: 6, updateWhenIdle: false });
     let streetLayer = esriStreetLayer.addTo(map);
 
     const routeGroup = L.layerGroup().addTo(map);
-    const roadLinkLine = L.polyline([], { color: "#0ea5e9", weight: 6, opacity: 0.92 }).addTo(map);
-    const fallbackLinkLine = L.polyline([], { color: "#f97316", weight: 3, opacity: 0.7, dashArray: "6, 8" }).addTo(map);
-    const recPolyline = L.polyline([], { color: "#22c55e", weight: 4, opacity: 0.9 }).addTo(map);
+    const roadLinkLine = L.polyline([], { color: "#00a8e8", weight: 6, opacity: 0.92 }).addTo(map);
+    const fallbackLinkLine = L.polyline([], { color: "#ff5722", weight: 3, opacity: 0.75, dashArray: "6, 8" }).addTo(map);
+    const recPolyline = L.polyline([], { color: "#2ecc71", weight: 4, opacity: 0.92 }).addTo(map);
     const spotsLayer = L.layerGroup().addTo(map);
 
-    function createArrowIcon(color = "#f97316") {
+    function createArrowIcon(color = "#e62e2d") {
       return L.divIcon({
         className: "rider-arrow-wrap",
-        html: `<svg class="rider-arrow" id="my-arrow-svg" viewBox="0 0 24 24" fill="${color}" stroke="#ffffff" stroke-width="1.8"><path d="M12 2L4.5 20.3l.7.7L12 18l6.8 3 .7-.7z"/></svg>`,
-        iconSize: [46, 46], iconAnchor: [23, 23]
+        html: `<div id="my-arrow-svg" style="width:18px;height:18px;border-radius:50%;background:${color};border:2.5px solid #000;box-shadow:0 2px 6px rgba(0,0,0,0.6);"></div>`,
+        iconSize: [22, 22], iconAnchor: [11, 11]
       });
     }
 
@@ -1187,15 +1570,79 @@
     }
     document.getElementById("alert-banner").onclick = function () { this.style.display = "none"; clearTimeout(state.alertTimer); };
 
-    // ====== TELEMETRÍA, BRÚJULA E INCLINACIÓN ======
+    // ====== GUARDADO / RECUPERACIÓN DE ÚLTIMA RUTA GPX ======
+    function saveLastRoute(points) {
+      try {
+        if (!points || points.length < 2) return;
+        const maxSave = 600;
+        const step = points.length > maxSave ? Math.ceil(points.length / maxSave) : 1;
+        const compact = [];
+        for (let i = 0; i < points.length; i += step) compact.push([Number(points[i][0].toFixed(5)), Number(points[i][1].toFixed(5))]);
+        if (compact[compact.length - 1] !== points[points.length - 1]) {
+          const last = points[points.length - 1];
+          compact.push([Number(last[0].toFixed(5)), Number(last[1].toFixed(5))]);
+        }
+        safeStorage.setItem("mr_last_route", JSON.stringify(compact));
+      } catch (e) {}
+    }
 
+    function restoreLastRoute() {
+      try {
+        const raw = safeStorage.getItem("mr_last_route");
+        if (!raw) return;
+        const pts = JSON.parse(raw);
+        if (!Array.isArray(pts) || pts.length < 2) return;
+        routeGroup.clearLayers();
+        const bounds = L.latLngBounds();
+        L.polyline(pts, { color: "#e879f9", weight: 5, opacity: 0.9 }).addTo(routeGroup);
+        pts.forEach(p => bounds.extend(p));
+        state.routePoints = pts;
+        if (bounds.isValid() && !state.navMode) map.fitBounds(bounds, { padding: [40, 40] });
+        toast(`Última ruta recuperada (${pts.length} pts)`, 2200);
+      } catch (e) {}
+    }
+
+    // ====== PANTALLA SIEMPRE ENCENDIDA (WAKE LOCK) ======
+    function syncWakeButton(active) {
+      const btn = document.getElementById("btn-wakelock");
+      if (!btn) return;
+      btn.classList.toggle("active", Boolean(active));
+    }
+
+    async function requestWakeLock(notify = false) {
+      if (!state.wakeDesired) { syncWakeButton(false); return; }
+      if (!("wakeLock" in navigator)) { syncWakeButton(false); if (notify) toast("No compatible"); return; }
+      try {
+        if (state.wakeLock && !state.wakeLock.released) { syncWakeButton(true); return; }
+        state.wakeLock = await navigator.wakeLock.request("screen");
+        syncWakeButton(true);
+        if (notify) toast("Pantalla siempre encendida");
+        state.wakeLock.addEventListener("release", () => {
+          state.wakeLock = null;
+          syncWakeButton(false);
+          if (state.wakeDesired && document.visibilityState === "visible") setTimeout(() => requestWakeLock(false), 800);
+        });
+      } catch (e) {
+        syncWakeButton(false);
+        if (notify) toast("Error wakeLock");
+      }
+    }
+
+    async function releaseWakeLock(notify = false) {
+      state.wakeDesired = false;
+      safeStorage.setItem("mr_wake_desired", "0");
+      try { if (state.wakeLock && !state.wakeLock.released) await state.wakeLock.release(); } catch (e) {}
+      state.wakeLock = null;
+      syncWakeButton(false);
+      if (notify) toast("Pantalla normal");
+    }
+
+    // ====== TELEMETRÍA, BRÚJULA E INCLINACIÓN ======
     function bearingBetween(lat1, lng1, lat2, lng2) {
       const toRad = d => d * Math.PI / 180;
       const y = Math.sin(toRad(lng2 - lng1)) * Math.cos(toRad(lat2));
-      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
-                Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lng2 - lng1));
-      let brng = Math.atan2(y, x) * 180 / Math.PI;
-      return (brng + 360) % 360;
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lng2 - lng1));
+      return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
     }
 
     function getEffectiveHeading() {
@@ -1235,8 +1682,7 @@
       document.getElementById("modal-avg-speed").textContent = `${avgS} km/h`;
       document.getElementById("modal-max-tilt").textContent = `${maxT}°`;
 
-      const dirText = absT < 2 ? "Recta / 0°" : (curT > 0 ? `Derecha ${absT}°` : `Izquierda ${absT}°`);
-      document.getElementById("tilt-dir-label").textContent = dirText;
+      document.getElementById("tilt-dir-label").textContent = absT < 2 ? "Recta / 0°" : (curT > 0 ? `Derecha ${absT}°` : `Izquierda ${absT}°`);
       document.getElementById("tilt-modal-val").textContent = `${absT}°`;
 
       const clamped = Math.max(-45, Math.min(45, curT));
@@ -1249,14 +1695,25 @@
         ? `Calibrado en moto · eje ${axisLabel} · lectura compensada`
         : `Sin calibrar · eje ${axisLabel}: monta el móvil y pulsa Calibrar 0°.`;
     }
-    function handleOrientation(ev) {
-      if (typeof ev.webkitCompassHeading === "number" && !isNaN(ev.webkitCompassHeading)) {
-        state.compassHeading = (ev.webkitCompassHeading + 360) % 360;
-      } else if (ev.absolute && typeof ev.alpha === "number" && !isNaN(ev.alpha)) {
-        state.compassHeading = (360 - ev.alpha) % 360;
-      }
-      if (state.speed < 5 && typeof state.compassHeading === "number") {
+    let orientRafId = null;
+    let lastCompassApplied = null;
+    function scheduleNavTransform() {
+      if (orientRafId !== null) return;
+      orientRafId = requestAnimationFrame(() => {
+        orientRafId = null;
         applyNavTransform();
+      });
+    }
+    function handleOrientation(ev) {
+      if (typeof ev.webkitCompassHeading === "number" && !isNaN(ev.webkitCompassHeading)) state.compassHeading = (ev.webkitCompassHeading + 360) % 360;
+      else if (ev.absolute && typeof ev.alpha === "number" && !isNaN(ev.alpha)) state.compassHeading = (360 - ev.alpha) % 360;
+      // En modo navegación ignoramos la brújula magnética para evitar vacilaciones/interferencias de la moto
+      if (!state.navMode && state.speed < 5 && typeof state.compassHeading === "number") {
+        const diff = lastCompassApplied === null ? 999 : Math.abs(((state.compassHeading - lastCompassApplied + 540) % 360) - 180);
+        if (diff >= 3.5) {
+          lastCompassApplied = state.compassHeading;
+          scheduleNavTransform();
+        }
       }
 
       if (typeof ev.gamma !== "number" && typeof ev.beta !== "number") return;
@@ -1310,38 +1767,25 @@
 
       const nativeTTS = window.Capacitor?.Plugins?.TextToSpeech;
       if (nativeTTS) {
-        try {
-          await nativeTTS.speak({ text, lang: "es-ES", rate: 1.0, pitch: 1.0, volume: 1.0 });
-          return;
-        } catch (e) {
-          if (force) toast("Error TTS nativo");
-        }
+        try { await nativeTTS.speak({ text, lang: "es-ES", rate: 1.0, pitch: 1.0, volume: 1.0 }); return; }
+        catch (e) { if (force) toast("Error TTS nativo"); }
       }
 
-      if (!("speechSynthesis" in window)) {
-        if (force) toast("Este navegador no soporta voz TTS");
-        return;
-      }
+      if (!("speechSynthesis" in window)) { if (force) toast("Este navegador no soporta voz TTS"); return; }
       try {
         loadSpanishVoice();
         window.speechSynthesis.resume();
         const utt = new SpeechSynthesisUtterance(text);
         utt.lang = "es-ES";
         if (cachedEsVoice) utt.voice = cachedEsVoice;
-        utt.volume = 1;
-        utt.rate = 1.02;
+        utt.volume = 1; utt.rate = 1.02;
         utt.onerror = (ev) => { if (force) toast(`TTS sin voz (${ev?.error || "error"})`); };
         window.speechSynthesis.speak(utt);
-      } catch (e) {
-        if (force) toast("No se pudo iniciar la voz TTS");
-      }
+      } catch (e) { if (force) toast("No se pudo iniciar la voz TTS"); }
     }
 
     // ====== CONSUMO, HISTORIAL Y AUTONOMÍA ======
-    function getRangeKm() {
-      const avg = Number(state.fuel.avgL100) || 5.5;
-      return (Math.max(0, Number(state.fuel.currentL) || 0) / avg) * 100;
-    }
+    function getRangeKm() { return (Math.max(0, Number(state.fuel.currentL) || 0) / (Number(state.fuel.avgL100) || 5.5)) * 100; }
 
     function recalculateInitialAvgFromLogs() {
       if (!state.fuelLogs.length) return;
@@ -1357,10 +1801,7 @@
     function renderFuelLogs() {
       const list = document.getElementById("fuel-history-list");
       list.innerHTML = "";
-      if (!state.fuelLogs.length) {
-        list.innerHTML = `<div style="font-size:0.78rem;color:var(--text-muted);">Sin repostajes registrados aún.</div>`;
-        return;
-      }
+      if (!state.fuelLogs.length) { list.innerHTML = `<div style="font-size:0.78rem;color:var(--text-muted);">Sin repostajes registrados aún.</div>`; return; }
       state.fuelLogs.slice().reverse().forEach((entry, revIdx) => {
         const realIdx = state.fuelLogs.length - 1 - revIdx;
         const row = document.createElement("div");
@@ -1378,60 +1819,37 @@
       });
     }
 
-    function memberRef(roomId = state.roomId) {
-      return db.collection("rooms").doc(roomId).collection("members").doc(state.userId);
-    }
+    function memberRef(roomId = state.roomId) { return db.collection("rooms").doc(roomId).collection("members").doc(state.userId); }
+    function isShareExpired() { return Boolean(state.shareUntilMs && Date.now() >= state.shareUntilMs); }
 
-    function isShareExpired() {
-      return Boolean(state.shareUntilMs && Date.now() >= state.shareUntilMs);
-    }
-
+    // Sincronización optimizada para ahorrar batería y datos en zonas con poca cobertura
     function pushMyAvgToRoom(force = false, sos = false) {
       if (!db || !state.roomId || state.familyMode) return;
-      if (isShareExpired()) {
-        leaveRoom(true);
-        return;
-      }
+      if (isShareExpired()) { leaveRoom(true); return; }
       const now = Date.now();
-      if (!force && now - state.lastSync < 1500) return;
+      const movedM = state.lastSyncedPos ? haversineM(state.lastSyncedPos[0], state.lastSyncedPos[1], state.lat, state.lng) : Infinity;
+      if (!force && !sos && (now - state.lastSync < 4000 || (movedM < 8 && now - state.lastSync < 15000))) return;
       state.lastSync = now;
+      state.lastSyncedPos = [state.lat, state.lng];
 
-      let offRoute = false;
-      let offRouteM = 0;
+      let offRoute = false, offRouteM = 0;
       if (state.routePoints.length > 1) {
         let minDist = Infinity;
-        state.routePoints.forEach(p => {
-          const d = haversineM(state.lat, state.lng, p[0], p[1]);
-          if (d < minDist) minDist = d;
-        });
+        state.routePoints.forEach(p => { const d = haversineM(state.lat, state.lng, p[0], p[1]); if (d < minDist) minDist = d; });
         if (minDist > 500) {
           state.offRouteHits = (state.offRouteHits || 0) + 1;
-          if (state.offRouteHits >= 2) {
-            offRoute = true;
-            offRouteM = Math.round(minDist);
-          }
-        } else {
-          state.offRouteHits = 0;
-        }
+          if (state.offRouteHits >= 2) { offRoute = true; offRouteM = Math.round(minDist); }
+        } else state.offRouteHits = 0;
       }
 
       const rangeKm = Math.round(getRangeKm());
       const warnKm = Number(state.fuel.warnKm) || 55;
-      const lowFuel = rangeKm <= warnKm;
-
       const payload = {
-        name: state.userName,
-        deviceId: state.deviceId,
-        lat: state.lat,
-        lng: state.lng,
-        speed: Math.round(state.speed),
+        name: state.userName, deviceId: state.deviceId,
+        lat: state.lat, lng: state.lng, speed: Math.round(state.speed),
         heading: Math.round(getEffectiveHeading()),
         avgL100: Number(Number(state.fuel.avgL100 || 5.5).toFixed(1)),
-        lowFuel,
-        rangeKm,
-        offRoute,
-        offRouteM,
-        updatedAt: now
+        lowFuel: rangeKm <= warnKm, rangeKm, offRoute, offRouteM, updatedAt: now
       };
       if (sos) payload.sos = true;
       memberRef().set(payload, { merge: true }).catch(() => {});
@@ -1464,8 +1882,7 @@
 
     function consumeDistanceKm(km) {
       if (km <= 0 || state.familyMode) return;
-      const avg = Number(state.fuel.avgL100) || 5.5;
-      state.fuel.currentL = Math.max(0, Number(state.fuel.currentL) - (km / 100) * avg);
+      state.fuel.currentL = Math.max(0, Number(state.fuel.currentL) - (km / 100) * (Number(state.fuel.avgL100) || 5.5));
       updateFuelUI(true);
     }
     updateFuelUI(false);
@@ -1482,10 +1899,8 @@
       state.voiceEnabled = !state.voiceEnabled;
       safeStorage.setItem("mr_voice", state.voiceEnabled ? "1" : "0");
       syncVoiceButton();
-      if (state.voiceEnabled) {
-        toast("Probando voz...");
-        speak("Indicaciones por voz activadas", "voice-on", 0, true);
-      } else toast("Voz desactivada");
+      if (state.voiceEnabled) { toast("Probando voz..."); speak("Indicaciones por voz activadas", "voice-on", 0, true); }
+      else toast("Voz desactivada");
     };
 
     function haversineM(lat1, lon1, lat2, lon2) {
@@ -1501,20 +1916,21 @@
     }
 
     function showMenus() {
+      document.body.classList.add("menus-open");
       document.getElementById("quick-row").classList.remove("hidden-ui");
       document.getElementById("bottom-bar").classList.remove("hidden-ui");
-      document.getElementById("speed-bar").classList.remove("hidden-ui");
+      // #speed-bar se mantiene oculta; los datos se consultan en su apartado/redonda
       clearTimeout(state.hideTimer);
       state.hideTimer = setTimeout(() => {
         document.getElementById("quick-row").classList.add("hidden-ui");
         document.getElementById("bottom-bar").classList.add("hidden-ui");
         document.getElementById("speed-bar").classList.add("hidden-ui");
+        document.body.classList.remove("menus-open");
       }, 5000);
     }
     map.on("click", showMenus);
     map.on("dragstart", () => { state.followMe = false; showMenus(); });
     showMenus();
-
 
     let manualRotate = 0;
     document.getElementById("btn-rotate-map").onclick = () => {
@@ -1523,71 +1939,97 @@
       toast(`Mapa girado ${manualRotate}°`);
     };
 
+    // Suavizado angular continuo (evita saltos 359° -> 0° y vacilaciones)
+    function normalizeAngle(deg) {
+      return ((deg % 360) + 360) % 360;
+    }
+
+    function shortestAngleDiff(fromDeg, toDeg) {
+      return ((toDeg - fromDeg + 540) % 360) - 180;
+    }
+
+    function smoothAngle(prevDeg, targetDeg, alpha) {
+      if (typeof prevDeg !== "number" || isNaN(prevDeg)) return normalizeAngle(targetDeg);
+      const diff = shortestAngleDiff(prevDeg, targetDeg);
+      // Zona muerta: ignora micro-oscilaciones menores de 3°
+      if (Math.abs(diff) < 3) return prevDeg;
+      return normalizeAngle(prevDeg + diff * alpha);
+    }
+
+    function getNavHeadingTarget() {
+      // 1. En movimiento (>= 4 km/h), SIEMPRE seguir la dirección real de circulación (GPS)
+      if (state.speed >= 4 && typeof state.heading === "number" && !isNaN(state.heading)) {
+        return normalizeAngle(state.heading);
+      }
+      // 2. Parado o muy lento: mantener el último rumbo estable para no bailar
+      if (typeof state.navSmoothHeading === "number" && !isNaN(state.navSmoothHeading)) {
+        return state.navSmoothHeading;
+      }
+      // 3. Arranque inicial: brújula o rumbo actual
+      return getEffectiveHeading();
+    }
+
     function getRouteBearingAhead() {
       if (!state.routePoints || state.routePoints.length < 2 || !state.lat) return null;
       let minIdx = 0, minDist = Infinity;
-      state.routePoints.forEach((p, i) => {
-        const d = haversineM(state.lat, state.lng, p[0], p[1]);
-        if (d < minDist) { minDist = d; minIdx = i; }
-      });
+      state.routePoints.forEach((p, i) => { const d = haversineM(state.lat, state.lng, p[0], p[1]); if (d < minDist) { minDist = d; minIdx = i; } });
       const aheadIdx = Math.min(minIdx + 8, state.routePoints.length - 1);
       if (aheadIdx <= minIdx) return null;
-      const p1 = state.routePoints[minIdx];
-      const p2 = state.routePoints[aheadIdx];
-      return bearingBetween(p1[0], p1[1], p2[0], p2[1]);
-    }
-
-    function checkWrongDirection() {
-      if (!state.navMode || !state.routePoints.length || state.speed < 8) return;
-      const routeBearing = getRouteBearingAhead();
-      if (routeBearing === null) return;
-      const myHeading = getEffectiveHeading();
-      let diff = Math.abs(routeBearing - myHeading);
-      if (diff > 180) diff = 360 - diff;
-      if (diff > 120) {
-        toast("⚠️ Vas en sentido contrario. Considera invertir la ruta", 4000);
-        speak("Atención, parece que vas en sentido contrario", "wrong-dir", 30000);
-      }
+      return bearingBetween(state.routePoints[minIdx][0], state.routePoints[minIdx][1], state.routePoints[aheadIdx][0], state.routePoints[aheadIdx][1]);
     }
 
     function applyNavTransform() {
       const mapEl = document.getElementById("map"), arrow = document.getElementById("my-arrow-svg");
-      const h = getEffectiveHeading();
-      const routeBearing = getRouteBearingAhead();
-      const isLandscape = Math.abs(window.orientation || 0) === 90 || 
-                          (screen.orientation && screen.orientation.type && screen.orientation.type.includes("landscape"));
-
-      const baseAngle = (isLandscape ? 90 : 0) + manualRotate;
-      let headingRef = h;
-      if (state.navMode && state.speed >= 6 && typeof state.heading === "number" && !isNaN(state.heading)) {
-        if (routeBearing !== null) {
-          let diff = Math.abs(routeBearing - state.heading);
-          if (diff > 180) diff = 360 - diff;
-          headingRef = diff <= 55 ? routeBearing : state.heading;
-        } else {
-          headingRef = state.heading;
-        }
-      } else if (state.navMode && routeBearing !== null) {
-        headingRef = routeBearing;
-      }
-      state.currentMapRotateDeg = 0;
-      if (state.navMode) {
-        const rotate = baseAngle - headingRef;
-        state.currentMapRotateDeg = rotate;
-        mapEl.style.transition = state.touchGesturing ? "none" : "transform 0.35s ease-out";
-        mapEl.style.transform = `rotate(${rotate}deg) translateY(8vh)`;
-        if (arrow) arrow.style.transform = `rotate(${h - headingRef}deg)`;
+      const rawH = getEffectiveHeading();
+      // Detectar orientación real del móvil
+      let isLandscape = false;
+      if (screen.orientation && screen.orientation.type) {
+        isLandscape = screen.orientation.type.includes("landscape");
+      } else if (typeof window.orientation === "number") {
+        isLandscape = Math.abs(window.orientation) === 90;
       } else {
+        isLandscape = window.innerWidth > window.innerHeight;
+      }
+
+      // Vertical (cámara arriba): rumbo hacia arriba
+      // Horizontal: rumbo hacia la derecha
+      const baseAngle = (isLandscape ? -90 : 0) + manualRotate;
+
+      if (state.navMode) {
+        const targetHeading = getNavHeadingTarget();
+        // Suavizado adaptativo: más ágil a buena velocidad, más firme despacio
+        const alpha = state.speed >= 15 ? 0.35 : 0.2;
+        state.navSmoothHeading = smoothAngle(state.navSmoothHeading, targetHeading, alpha);
+        const headingRef = state.navSmoothHeading;
+
+        // Evita que CSS dé la vuelta de 350° al cruzar el norte (0°/360°)
+        const targetRotate = baseAngle - headingRef;
+        if (typeof state.navUnwrappedRotate !== "number" || isNaN(state.navUnwrappedRotate)) {
+          state.navUnwrappedRotate = targetRotate;
+        } else {
+          const rotDiff = shortestAngleDiff(state.navUnwrappedRotate, targetRotate);
+          if (Math.abs(rotDiff) >= 2.5) state.navUnwrappedRotate += rotDiff;
+        }
+
+        state.currentMapRotateDeg = state.navUnwrappedRotate;
+        mapEl.style.transition = state.touchGesturing ? "none" : "transform 0.22s linear";
+        mapEl.style.transform = `rotate(${state.navUnwrappedRotate}deg) translateY(8vh) translateZ(0)`;
+        if (arrow) arrow.style.transform = `rotate(${rawH - state.navUnwrappedRotate}deg)`;
+      } else {
+        state.navSmoothHeading = null;
+        state.navUnwrappedRotate = null;
         state.currentMapRotateDeg = manualRotate;
-        mapEl.style.transition = state.touchGesturing ? "none" : "transform 0.35s ease-out";
-        mapEl.style.transform = manualRotate ? `rotate(${manualRotate}deg)` : "none";
-        if (arrow) arrow.style.transform = `rotate(${h}deg)`;
+        mapEl.style.transition = state.touchGesturing ? "none" : "transform 0.2s ease-out";
+        mapEl.style.transform = manualRotate ? `rotate(${manualRotate}deg) translateZ(0)` : "translateZ(0)";
+        if (arrow) arrow.style.transform = `rotate(${rawH - manualRotate}deg)`;
       }
     }
 
     function clearRoadLink() { state.roadLink.key = ""; state.roadLink.coords = []; state.roadLink.steps = []; roadLinkLine.setLatLngs([]); fallbackLinkLine.setLatLngs([]); }
 
     function toggleNavMode(force) {
+      state.navMode = false;
+      return;
       unlockVoice();
       state.navMode = typeof force === "boolean" ? force : !state.navMode;
       document.body.classList.toggle("nav-mode", state.navMode);
@@ -1595,7 +2037,7 @@
       state.followMe = true;
       if (state.navMode) {
         map.dragging.disable();
-        map.setView([state.lat, state.lng], 17.5, { animate: true });
+        map.setView([state.lat, state.lng], 18, { animate: true });
         toast("Modo Navegador activado");
         speak(state.targetPoint ? `Navegando hacia ${state.targetPoint.name}` : "Modo navegador activado", "nav-on", 10000);
       } else {
@@ -1638,35 +2080,22 @@
       if (!state.navMode || !state.followMe || state.touchGesturing) return;
       const now = Date.now();
       const curZoom = state.lastAutoZoom ?? map.getZoom();
-      if (Math.abs(curZoom - targetZoom) < 0.2) return;
-
-      // Acercar rápido ante rotonda/cruce; exigir 2 lecturas seguidas y margen para alejar
+      if (Math.abs(curZoom - targetZoom) < 0.25) return;
       if (targetZoom < curZoom) {
-        if (state.pendingZoomOut !== targetZoom) {
-          state.pendingZoomOut = targetZoom;
-          state.pendingZoomOutCount = 1;
-          return;
-        }
+        if (state.pendingZoomOut !== targetZoom) { state.pendingZoomOut = targetZoom; state.pendingZoomOutCount = 1; return; }
         state.pendingZoomOutCount = (state.pendingZoomOutCount || 0) + 1;
         if (state.pendingZoomOutCount < 2 || (now - (state.lastAutoZoomAt || 0)) < 4000) return;
       }
-      state.pendingZoomOut = null;
-      state.pendingZoomOutCount = 0;
-
-      if (Math.abs(map.getZoom() - targetZoom) < 0.25) {
-        state.lastAutoZoom = targetZoom;
-        state.lastAutoZoomAt = now;
-        return;
-      }
-      state.lastAutoZoom = targetZoom;
-      state.lastAutoZoomAt = now;
-      map.setZoom(targetZoom, { animate: true });
+      state.pendingZoomOut = null; state.pendingZoomOutCount = 0;
+      if (Math.abs(map.getZoom() - targetZoom) < 0.25) { state.lastAutoZoom = targetZoom; state.lastAutoZoomAt = now; return; }
+      state.lastAutoZoom = targetZoom; state.lastAutoZoomAt = now;
+      map.setZoom(targetZoom, { animate: false });
     }
 
     function computeStraightZoom() {
       if (state.speed >= 95) return 15.5;
-      if (state.speed >= 65) return 16.2;
-      return 16.8;
+      if (state.speed >= 65) return 16.0;
+      return 17.0;
     }
 
     function updateNavBanner() {
@@ -1681,11 +2110,7 @@
         const stepInfo = step ? translateManeuver(step) : null;
         const stepDist = step?.distance ?? d;
         const isComplex = step && (step.maneuver?.type === "roundabout" || step.maneuver?.type === "rotary" || (step.maneuver?.modifier || "").includes("left") || (step.maneuver?.modifier || "").includes("right") || step.maneuver?.type === "arrive");
-        if (isComplex && stepDist < 320) {
-          setAutoNavZoom(stepDist < 120 ? 18.5 : 18);
-        } else {
-          setAutoNavZoom(computeStraightZoom());
-        }
+        setAutoNavZoom(isComplex && stepDist < 320 ? (stepDist < 120 ? 18.5 : 18) : computeStraightZoom());
         iconEl.textContent = stepInfo ? stepInfo.icon : "➡️";
         distEl.textContent = d > 1000 ? (d / 1000).toFixed(1) + " km" : Math.round(d) + " m";
         textEl.textContent = stepInfo ? `${stepInfo.text} · ${state.targetPoint.name}` : `Hacia ${state.targetPoint.name}`;
@@ -1713,18 +2138,12 @@
         }
         clearRoadLink();
         const lookIdx = Math.min(state.routePoints.length - 1, minIdx + 8);
-        const curSegPt = state.routePoints[minIdx];
-        const aheadPt = state.routePoints[lookIdx];
         const nextPt = state.routePoints[Math.min(state.routePoints.length - 1, minIdx + 4)];
         const dNext = haversineM(state.lat, state.lng, nextPt[0], nextPt[1]);
-        const segBearing = bearingDeg(curSegPt[0], curSegPt[1], aheadPt[0], aheadPt[1]);
+        const segBearing = bearingDeg(state.routePoints[minIdx][0], state.routePoints[minIdx][1], state.routePoints[lookIdx][0], state.routePoints[lookIdx][1]);
         const turnDiff = Math.abs(((segBearing - h + 540) % 360) - 180);
-        const dTurn = haversineM(state.lat, state.lng, aheadPt[0], aheadPt[1]);
-        if (turnDiff >= 28 && dTurn < 350) {
-          setAutoNavZoom(dTurn < 140 ? 18.5 : 18);
-        } else {
-          setAutoNavZoom(computeStraightZoom());
-        }
+        const dTurn = haversineM(state.lat, state.lng, state.routePoints[lookIdx][0], state.routePoints[lookIdx][1]);
+        setAutoNavZoom(turnDiff >= 28 && dTurn < 350 ? (dTurn < 140 ? 18.5 : 18) : computeStraightZoom());
         const diff = ((bearingDeg(state.lat, state.lng, nextPt[0], nextPt[1]) - h + 540) % 360) - 180;
         iconEl.textContent = Math.abs(diff) < 25 ? "⬆️" : (diff > 0 ? "↗️" : "↖️");
         distEl.textContent = dNext > 1000 ? (dNext / 1000).toFixed(1) + " km" : Math.round(dNext) + " m";
@@ -1733,15 +2152,55 @@
       } else {
         clearRoadLink();
         setAutoNavZoom(computeStraightZoom());
-        iconEl.textContent = "🧭"; distEl.textContent = Math.round(state.speed) + " km/h"; textEl.textContent = "Carga un GPX o elige un bar para guiarte";
+        iconEl.textContent = "🧭"; distEl.textContent = Math.round(state.speed) + " km/h"; textEl.textContent = "Carga un GPX";
+      }
+    }
+
+    // ====== ALERTAS LIMPIAS (SIN METROS, CON MEMORIA E HISTÉRESIS) ======
+    function updateMemberRouteState(id, name, isOffRoute) {
+      const prev = state.routeOffState.get(id) === true;
+      if (!prev && isOffRoute) {
+        state.routeOffState.set(id, true);
+        showAlertBanner(`⚠️ ${name} está fuera de ruta`, { danger: false, key: "offroute-" + id, durationMs: 5500, cooldownMs: 25000 });
+        speak(`Atención, ${name} está fuera de ruta.`, "offroute-" + id, 25000);
+      } else if (prev && !isOffRoute) {
+        state.routeOffState.set(id, false);
+        showAlertBanner(`✅ ${name} vuelve a estar en ruta`, { danger: false, key: "onroute-" + id, durationMs: 4500, cooldownMs: 25000 });
+        speak(`${name} vuelve a estar en ruta.`, "onroute-" + id, 25000);
+      }
+    }
+
+    function updateMemberGapState(id, name, distM, limitM) {
+      const prev = state.groupGapState.get(id) === true;
+      const returnM = limitM * 0.8;
+      if (!prev && distM > limitM) {
+        state.groupGapState.set(id, true);
+        showAlertBanner(`📏 ${name} se ha descolgado del grupo`, { danger: false, key: "gap-out-" + id, durationMs: 5500, cooldownMs: 25000 });
+        speak(`Atención, ${name} se ha descolgado del grupo.`, "gap-out-" + id, 25000);
+      } else if (prev && distM < returnM) {
+        state.groupGapState.set(id, false);
+        showAlertBanner(`✅ ${name} vuelve a estar en el grupo`, { danger: false, key: "gap-in-" + id, durationMs: 4500, cooldownMs: 25000 });
+        speak(`${name} vuelve a estar en el grupo.`, "gap-in-" + id, 25000);
       }
     }
 
     function checkAlerts() {
-      // Avisos de peligro de otros
+      if (state.membersData.size === 0 && (!state.routePoints || state.routePoints.length <= 1)) return;
+      const now = Date.now();
+
+      // 1. SOS (máxima prioridad)
+      let sosMember = null;
+      state.membersData.forEach(m => { if (!sosMember && m.sos) sosMember = m; });
+      if (sosMember) {
+        showAlertBanner(`🚨 SOS: ${sosMember.name || "Compañero"} necesita ayuda`, { danger: true, key: "sos", durationMs: 6000, cooldownMs: 25000 });
+        speak(`Alerta SOS de ${sosMember.name || "un compañero"}`, "sos", 30000);
+        return;
+      }
+
+      // 2. Peligro en ruta
       let dangerMember = null;
       state.membersData.forEach(m => {
-        if (m.danger && m.danger.at && (Date.now() - m.danger.at) < 20000) dangerMember = m;
+        if (!dangerMember && m.danger && m.danger.at && (now - m.danger.at) < 20000) dangerMember = m;
       });
       if (dangerMember && dangerMember.danger) {
         const d = dangerMember.danger;
@@ -1750,75 +2209,58 @@
         return;
       }
 
-      if (state.membersData.size === 0) return;
-
-      let sosMember = null;
-      state.membersData.forEach(m => { if (m.sos) sosMember = m; });
-      if (sosMember) {
-        showAlertBanner(`🚨 SOS: ${sosMember.name || "Compañero"} necesita ayuda`, { danger: true, key: "sos", durationMs: 6000, cooldownMs: 25000 });
-        speak(`Alerta SOS de ${sosMember.name || "un compañero"}`, "sos", 30000);
+      // 3. Solicitud de parada
+      let stopMember = null;
+      state.membersData.forEach(m => {
+        if (!stopMember && m.stopRequest && m.stopRequest.at && (now - m.stopRequest.at) < 25000) stopMember = m;
+      });
+      if (stopMember && stopMember.stopRequest) {
+        const sr = stopMember.stopRequest;
+        showAlertBanner(`☕ ${stopMember.name || "Compañero"} solicita parada`, { danger: false, key: "stop-recv-" + sr.at, durationMs: 7000, cooldownMs: 15000 });
+        speak(sr.speech || `${stopMember.name || "Un compañero"} solicita parada`, "stop-recv-" + sr.at, 25000);
         return;
       }
 
-      let offRouteMember = null;
-      state.membersData.forEach(m => { if (!offRouteMember && m.offRoute) offRouteMember = m; });
-      if (offRouteMember) {
-        const extra = offRouteMember.offRouteM ? ` (+${offRouteMember.offRouteM} m)` : "";
-        showAlertBanner(`⚠️ ${offRouteMember.name || "Compañero"} fuera de ruta${extra}`, { danger: false, key: "offroute-group", durationMs: 5500, cooldownMs: 30000 });
-        speak(`${offRouteMember.name || "Un compañero"} está fuera de ruta`, "offroute-group", 35000);
-        return;
+      // 4. Fuera de ruta (compañeros)
+      state.membersData.forEach((m, id) => {
+        updateMemberRouteState(id, m.name || "Un compañero", Boolean(m.offRoute));
+      });
+
+      // 4b. Mi propio fuera de ruta (sin depender de navMode)
+      if (!state.familyMode && state.routePoints.length > 1) {
+        let minDist = Infinity;
+        state.routePoints.forEach(p => { const d = haversineM(state.lat, state.lng, p[0], p[1]); if (d < minDist) minDist = d; });
+        const limitRuta = 500, marginRuta = limitRuta * 0.8;
+        const prevMe = state.routeOffState.get("me") === true;
+        if (!prevMe && minDist > limitRuta) {
+          state.offRouteMeHits = (state.offRouteMeHits || 0) + 1;
+          if (state.offRouteMeHits >= 2) {
+            state.routeOffState.set("me", true);
+            showAlertBanner(`⚠️ Estás fuera de ruta`, { danger: false, key: "offroute-me", durationMs: 5000, cooldownMs: 25000 });
+            speak("Atención, estás fuera de ruta.", "offroute-me", 25000);
+          }
+        } else if (prevMe && minDist < marginRuta) {
+          state.offRouteMeHits = 0;
+          state.routeOffState.set("me", false);
+          showAlertBanner(`✅ Vuelves a estar en ruta`, { danger: false, key: "onroute-me", durationMs: 4500, cooldownMs: 25000 });
+          speak("Vuelves a estar en ruta.", "onroute-me", 25000);
+        } else if (minDist <= limitRuta) state.offRouteMeHits = 0;
       }
 
+      // 5. Descolgado del grupo (con histéresis)
+      state.membersData.forEach((m, id) => {
+        const fresh = m.updatedAt && (now - Number(m.updatedAt)) <= 45000;
+        if (!fresh || typeof m.lat !== "number" || typeof m.lng !== "number") return;
+        updateMemberGapState(id, m.name || "Un compañero", haversineM(state.lat, state.lng, m.lat, m.lng), state.gapAlertM);
+      });
+
+      // 6. Reserva / autonomía baja en el grupo
       let lowFuelMember = null;
       state.membersData.forEach(m => { if (!lowFuelMember && m.lowFuel) lowFuelMember = m; });
       if (lowFuelMember) {
         const kmTxt = typeof lowFuelMember.rangeKm === "number" ? ` (${lowFuelMember.rangeKm} km)` : "";
         showAlertBanner(`⛽ ${lowFuelMember.name || "Compañero"} necesita gasolinera${kmTxt}`, { danger: false, key: "lowfuel-group", durationMs: 6000, cooldownMs: 90000 });
         speak(`Atención, a ${lowFuelMember.name || "un compañero"} le queda poca autonomía. Buscad gasolinera`, "lowfuel-group", 90000);
-        return;
-      }
-
-      if (!state.familyMode && state.navMode && state.routePoints.length > 1) {
-        let minDist = Infinity;
-        state.routePoints.forEach(p => { const d = haversineM(state.lat, state.lng, p[0], p[1]); if (d < minDist) minDist = d; });
-        if (minDist > 500) {
-          state.offRouteMeHits = (state.offRouteMeHits || 0) + 1;
-          if (state.offRouteMeHits >= 2) {
-            showAlertBanner(`⚠️ Fuera de ruta (+${Math.round(minDist)} m)`, { danger: false, key: "offroute-me", durationMs: 5000, cooldownMs: 30000 });
-            speak("Fuera de ruta", "offroute-me", 30000);
-            return;
-          }
-        } else {
-          state.offRouteMeHits = 0;
-        }
-      }
-
-      const nowGap = Date.now();
-      const allBikes = [];
-      if (!state.familyMode) allBikes.push({ name: state.userName || "Tú", lat: state.lat, lng: state.lng });
-      state.membersData.forEach(m => {
-        const fresh = m.updatedAt && (nowGap - Number(m.updatedAt)) <= 45000;
-        if (fresh && typeof m.lat === "number" && typeof m.lng === "number") {
-          allBikes.push({ name: m.name || "Moto", lat: m.lat, lng: m.lng });
-        }
-      });
-
-      let maxGap = 0, pairText = "";
-      for (let i = 0; i < allBikes.length; i++) {
-        for (let j = i + 1; j < allBikes.length; j++) {
-          const d = haversineM(allBikes[i].lat, allBikes[i].lng, allBikes[j].lat, allBikes[j].lng);
-          if (d > maxGap) { maxGap = d; pairText = `${allBikes[i].name} y ${allBikes[j].name}`; }
-        }
-      }
-
-      if (maxGap > state.gapAlertM) {
-        state.gapHits = (state.gapHits || 0) + 1;
-        if (state.gapHits >= 2) {
-          showAlertBanner(`📏 Grupo separado (${Math.round(maxGap)} m): ${pairText}`, { danger: false, key: "gap-alert", durationMs: 5500, cooldownMs: 30000 });
-          speak(`Atención, grupo separado a ${Math.round(maxGap)} metros`, "gap-alert", 40000);
-        }
-      } else {
-        state.gapHits = 0;
       }
     }
 
@@ -1826,36 +2268,33 @@
     async function requestLocationPermissions() {
       const nativeGeo = window.Capacitor?.Plugins?.Geolocation;
       if (!nativeGeo) return false;
-
       try {
         let perms = await nativeGeo.checkPermissions();
-        if (perms.location !== "granted" && perms.coarseLocation !== "granted") {
-          perms = await nativeGeo.requestPermissions();
-        }
+        if (perms.location !== "granted" && perms.coarseLocation !== "granted") perms = await nativeGeo.requestPermissions();
         return perms.location === "granted" || perms.coarseLocation === "granted";
-      } catch (e) {
-        console.warn("Error pidiendo permisos nativos:", e);
-        return false;
-      }
+      } catch (e) { return false; }
     }
 
     async function startGpsTracking() {
       if (state.familyMode) return;
       const nativeGeo = window.Capacitor?.Plugins?.Geolocation;
+      const bgGeo = window.Capacitor?.Plugins?.BackgroundGeolocation;
       let webFallbackStarted = false;
 
       const onPos = pos => {
-        const now = Date.now(), { latitude, longitude, speed, altitude, heading, accuracy } = pos.coords;
-        if (typeof accuracy === "number" && accuracy > 80 && state.lastPos) return;
+        const now = Date.now();
+        const coords = pos.coords || pos;
+        const { latitude, longitude, speed, altitude, heading, accuracy } = coords;
+        if (typeof accuracy === "number" && accuracy > 300 && state.lastPos) return;
         const speedKmh = speed ? speed * 3.6 : 0;
         if (state.lastPos) {
           const d = haversineM(state.lastPos[0], state.lastPos[1], latitude, longitude);
-          if (d > 1.5) {
+          if (d > 0.1) {
             const dKm = d / 1000;
             state.totalDistKm += dKm; consumeDistanceKm(dKm);
             if (speedKmh > 1.5) { state.telemetry.movingDistKm += dKm; state.telemetry.movingTimeMs += state.lastGpsAt ? Math.min(15000, now - state.lastGpsAt) : 1000; }
           }
-          if ((heading == null || isNaN(heading)) && d > 3) state.heading = bearingDeg(state.lastPos[0], state.lastPos[1], latitude, longitude);
+          if ((heading == null || isNaN(heading)) && d > 6 && speedKmh >= 4) state.heading = bearingDeg(state.lastPos[0], state.lastPos[1], latitude, longitude);
         }
         if (speedKmh > state.telemetry.maxSpeedKmh) state.telemetry.maxSpeedKmh = speedKmh;
         saveTelemetry();
@@ -1864,11 +2303,12 @@
         if (heading != null && !isNaN(heading) && speedKmh >= 4) state.heading = heading;
 
         document.getElementById("speed-val").textContent = Math.round(state.speed);
+        updateNavSpeedAndLocation(latitude, longitude, speedKmh);
         document.getElementById("dist-val").textContent = `${state.totalDistKm.toFixed(1)} km`;
         updateTelemetryUI();
 
         myMarker.setLatLng([state.lat, state.lng]);
-        if (state.followMe) map.setView([state.lat, state.lng], state.navMode ? (state.lastAutoZoom || 17) : map.getZoom(), { animate: false });
+        if (state.followMe) map.setView([state.lat, state.lng], state.navMode ? 18 : map.getZoom(), { animate: false });
         applyNavTransform(); updateNavBanner(); checkAlerts();
 
         if (state.recording) { state.recordedPoints.push({ lat: state.lat, lng: state.lng, ele: state.alt, time: new Date().toISOString() }); recPolyline.setLatLngs(state.recordedPoints.map(p => [p.lat, p.lng])); }
@@ -1878,109 +2318,115 @@
       const startWebFallback = () => {
         if (webFallbackStarted || !("geolocation" in navigator)) return;
         webFallbackStarted = true;
-        toast("Usando GPS del navegador (respaldo)...", 2500);
         navigator.geolocation.watchPosition(
           onPos,
-          err => {
-            const msg = err?.code === 1 ? "Permiso de ubicación denegado. Actívalo en Ajustes del teléfono → Apps → MotoRuta → Permisos → Ubicación" :
-                        err?.code === 2 ? "Ubicación no disponible. Activa el GPS" :
-                        err?.code === 3 ? "Tiempo de espera agotado obteniendo ubicación" :
-                        `GPS web: ${err?.message || "error"}`;
-            toast(msg, 5000);
-          },
-          { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
+          err => { toast(err?.code === 1 ? "Permiso de ubicación denegado" : "Sin señal GPS", 4000); },
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 3000 }
         );
       };
 
-      // Solicitar permisos de orientación (inclinación) lo antes posible
-      if (!state.familyMode && typeof DeviceOrientationEvent !== "undefined") {
-        enableOrientationSensor().catch(() => {});
-      }
+      if (!state.familyMode && typeof DeviceOrientationEvent !== "undefined") enableOrientationSensor().catch(() => {});
 
-      if (nativeGeo) {
+      // Intentar primero el plugin más potente (background-geolocation)
+      if (bgGeo) {
         try {
-          const granted = await requestLocationPermissions();
-          if (!granted) {
-            toast("Permiso de ubicación DENEGADO. Ve a Ajustes → Apps → MotoRuta → Permisos → Ubicación y permite 'Mientras se usa la app'", 6000);
-            startWebFallback();
-            return;
-          }
-
-          try {
-            const current = await nativeGeo.getCurrentPosition({ enableHighAccuracy: true, timeout: 20000 });
-            if (current?.coords) onPos(current);
-          } catch (e) {
-            console.warn("getCurrentPosition falló:", e);
-          }
-
-          await nativeGeo.watchPosition(
-            { enableHighAccuracy: true, timeout: 8000, minimumUpdateInterval: 200 },
-            (pos, err) => {
-              if (err) {
-                toast(`GPS nativo: ${err?.message || "sin señal"}. Revisando...`, 3500);
-                startWebFallback();
-                return;
-              }
-              if (pos?.coords) onPos(pos);
-            }
-          );
-          toast("GPS nativo activo", 1800);
+          await bgGeo.addWatcher({
+            backgroundMessage: "Tocats de gasss está compartiendo tu ubicación",
+            backgroundTitle: "Navegación activa",
+            requestPermissions: true,
+            stale: false,
+            distanceFilter: 0
+          }, (location, error) => {
+            if (error) { console.warn(error); return; }
+            if (location) onPos({ coords: location });
+          });
+          toast("GPS de alta precisión activo", 2000);
           return;
         } catch (e) {
-          console.error("Error GPS nativo:", e);
-          toast(`Error GPS nativo (${e?.message || "desconocido"}). Usando respaldo web...`, 4000);
+          console.warn("BackgroundGeolocation no disponible, usando fallback");
         }
       }
 
+      // Fallback al plugin estándar de Capacitor
+      if (nativeGeo) {
+        try {
+          const granted = await requestLocationPermissions();
+          if (!granted) { toast("Permiso de ubicación denegado", 5000); startWebFallback(); return; }
+          try { const current = await nativeGeo.getCurrentPosition({ enableHighAccuracy: true, timeout: 20000 }); if (current?.coords) onPos(current); } catch (e) {}
+          await nativeGeo.watchPosition({ enableHighAccuracy: true, timeout: 2000, maximumAge: 0, minimumUpdateInterval: 0 }, (pos, err) => {
+            if (err) { startWebFallback(); return; }
+            if (pos?.coords) onPos(pos);
+          });
+          toast("GPS nativo activo", 1800);
+          return;
+        } catch (e) {}
+      }
       startWebFallback();
     }
 
-    // Pedir permisos de ubicación en cuanto el usuario toque la pantalla (mejora en Android WebView)
     let gpsStarted = false;
-    function ensureGpsStarted() {
-      if (gpsStarted || state.familyMode) return;
-      gpsStarted = true;
-      startGpsTracking();
-    }
+    function ensureGpsStarted() { if (gpsStarted || state.familyMode) return; gpsStarted = true; startGpsTracking(); }
     document.addEventListener("click", ensureGpsStarted, { once: true });
     document.addEventListener("touchstart", ensureGpsStarted, { once: true, passive: true });
-    // También intentar al cargar (por si Capacitor ya tiene permisos)
     setTimeout(ensureGpsStarted, 800);
 
     // ====== SALA Y ANTI-DUPLICADOS ======
     function removeMemberMarker(id) {
-      state.membersData.delete(id);
+      state.membersData.delete(id); state.groupGapState.delete(id); state.routeOffState.delete(id);
       const mk = state.memberMarkers.get(id);
       if (mk) { map.removeLayer(mk); state.memberMarkers.delete(id); }
     }
-
-    function clearRoomMarkers() {
-      [...state.memberMarkers.keys()].forEach(removeMemberMarker);
-      state.membersData.clear();
-    }
+    function clearRoomMarkers() { [...state.memberMarkers.keys()].forEach(removeMemberMarker); state.membersData.clear(); state.groupGapState.clear(); state.routeOffState.clear(); renderRidersStrip(); }
 
     function renderGroupConsumptions() {
       const box = document.getElementById("group-consumptions");
       if (!state.roomId) { box.innerHTML = ""; return; }
       const rows = [];
-      if (!state.familyMode) {
-        rows.push(`<div class="group-avg-row"><span>${state.userName} (tú)</span><strong>${Number(state.fuel.avgL100 || 5.5).toFixed(1)} L/100</strong></div>`);
-      }
-      state.membersData.forEach(m => {
-        if (typeof m.avgL100 === "number" && !isNaN(m.avgL100)) {
-          rows.push(`<div class="group-avg-row"><span>${m.name || "Moto"}</span><strong>${Number(m.avgL100).toFixed(1)} L/100</strong></div>`);
-        }
-      });
+      if (!state.familyMode) rows.push(`<div class="group-avg-row"><span>${state.userName} (tú)</span><strong>${Number(state.fuel.avgL100 || 5.5).toFixed(1)} L/100</strong></div>`);
+      state.membersData.forEach(m => { if (typeof m.avgL100 === "number" && !isNaN(m.avgL100)) rows.push(`<div class="group-avg-row"><span>${m.name || "Moto"}</span><strong>${Number(m.avgL100).toFixed(1)} L/100</strong></div>`); });
       box.innerHTML = rows.length ? rows.join("") : `<div style="color:var(--text-muted);">Sin datos de consumo en la sala.</div>`;
     }
 
+    function buildRiderPill(m) {
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = "rider-pill" + (m.sos ? " sos" : ((m.offRoute || m.lowFuel) ? " warn" : ""));
+      let distTxt = "";
+      if (!state.familyMode && typeof m.lat === "number" && typeof m.lng === "number") {
+        const d = haversineM(state.lat, state.lng, m.lat, m.lng);
+        distTxt = d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
+      }
+      const statusIco = m.sos ? "🚨 " : (m.lowFuel ? "⛽ " : (m.offRoute ? "⚠️ " : ""));
+      pill.innerHTML = `<span class="dot"></span><span class="r-name" title="${(m.name || "Moto").replace(/"/g, "&quot;")}">${statusIco}${m.name || "Moto"}</span>${distTxt ? `<span class="dist">${distTxt}</span>` : ""}`;
+      pill.onclick = () => {
+        if (typeof m.lat === "number" && typeof m.lng === "number") {
+          state.followMe = false;
+          map.setView([m.lat, m.lng], Math.max(map.getZoom(), 15), { animate: true });
+          toast(`Viendo a ${m.name || "Moto"}`);
+        }
+      };
+      return pill;
+    }
+
+    function renderRidersStrip() {
+      const strips = [document.getElementById("riders-strip"), document.getElementById("riders-strip-nav")].filter(Boolean);
+      strips.forEach(s => { s.innerHTML = ""; });
+      if (!state.roomId || state.membersData.size === 0) {
+        strips.forEach(s => s.classList.remove("has-riders"));
+        return;
+      }
+      strips.forEach(s => s.classList.add("has-riders"));
+      state.membersData.forEach((m) => {
+        if (!m) return;
+        strips.forEach(s => s.appendChild(buildRiderPill(m)));
+      });
+    }
+
     function updateGroupStatusText() {
+      renderRidersStrip();
       if (!state.roomId) return;
       let timerTxt = "";
-      if (state.shareUntilMs && !state.familyMode) {
-        const minsLeft = Math.max(0, Math.ceil((state.shareUntilMs - Date.now()) / 60000));
-        timerTxt = ` · ${minsLeft} min restantes`;
-      }
+      if (state.shareUntilMs && !state.familyMode) timerTxt = ` · ${Math.max(0, Math.ceil((state.shareUntilMs - Date.now()) / 60000))} min restantes`;
       document.getElementById("group-status").textContent = state.familyMode
         ? `Seguimiento familiar activo · Sala "${state.roomId}"`
         : `Sala "${state.roomId}" · ${state.membersData.size} compañero(s) activo(s)${timerTxt}`;
@@ -2001,37 +2447,28 @@
         if (existingId === id) continue;
         const sameDevice = data?.deviceId && existingData?.deviceId && data.deviceId === existingData.deviceId;
         const sameName = normName && (existingData?.name || "").trim().toLowerCase() === normName;
-        if (sameDevice || sameName) {
-          const currTs = Number(data?.updatedAt || 0);
-          const prevTs = Number(existingData?.updatedAt || 0);
-          return currTs >= prevTs ? existingId : id;
-        }
+        if (sameDevice || sameName) return Number(data?.updatedAt || 0) >= Number(existingData?.updatedAt || 0) ? existingId : id;
       }
       return null;
     }
 
     function upsertMemberMarker(id, data) {
       if (!data || typeof data.lat !== "number" || typeof data.lng !== "number") return;
-      const now = Date.now();
-      if (!data.updatedAt || (now - Number(data.updatedAt)) > STALE_MEMBER_MS) { removeMemberMarker(id); return; }
-
+      if (!data.updatedAt || (Date.now() - Number(data.updatedAt)) > STALE_MEMBER_MS) { removeMemberMarker(id); return; }
       const dupId = findDuplicateMarkerId(id, data);
       if (dupId && dupId !== id) {
         removeMemberMarker(dupId);
-        if (db && state.roomId && !state.familyMode) {
-          db.collection("rooms").doc(state.roomId).collection("members").doc(dupId).delete().catch(() => {});
-        }
+        if (db && state.roomId && !state.familyMode) db.collection("rooms").doc(state.roomId).collection("members").doc(dupId).delete().catch(() => {});
       }
-
       state.membersData.set(id, data);
       if (state.familyMode) {
         state.lat = data.lat; state.lng = data.lng; state.speed = data.speed || 0; state.heading = data.heading || 0;
         document.getElementById("speed-val").textContent = Math.round(state.speed); updateTelemetryUI();
         map.setView([state.lat, state.lng], Math.max(map.getZoom(), 14), { animate: true });
       }
-      const fillColor = data.sos ? "#ef4444" : "#0ea5e9";
+      const fillColor = data.sos ? "#e62e2d" : "#00a8e8";
       if (state.memberMarkers.has(id)) { const mk = state.memberMarkers.get(id); mk.setLatLng([data.lat, data.lng]); mk.setStyle({ fillColor }); }
-      else { const mk = L.circleMarker([data.lat, data.lng], { radius: 9, color: "#fff", weight: 2, fillColor, fillOpacity: 1 }).addTo(map).bindTooltip(data.name || "Moto", { permanent: true, direction: "top" }); state.memberMarkers.set(id, mk); }
+      else { const mk = L.circleMarker([data.lat, data.lng], { radius: 8, color: "#000", weight: 2, fillColor: "#00a8e8", fillOpacity: 1 }).addTo(map); state.memberMarkers.set(id, mk); }
     }
 
     async function cleanupMyDuplicatesInRoom(roomId) {
@@ -2043,9 +2480,7 @@
         snap.forEach(doc => {
           if (doc.id === state.userId) return;
           const d = doc.data() || {};
-          const sameDevice = d.deviceId && d.deviceId === state.deviceId;
-          const sameName = normName && (d.name || "").trim().toLowerCase() === normName;
-          if (sameDevice || sameName) deletes.push(doc.ref.delete().catch(() => {}));
+          if ((d.deviceId && d.deviceId === state.deviceId) || (normName && (d.name || "").trim().toLowerCase() === normName)) deletes.push(doc.ref.delete().catch(() => {}));
         });
         await Promise.all(deletes);
       } catch (e) {}
@@ -2056,7 +2491,6 @@
       if (state.unsubMembers) { state.unsubMembers(); state.unsubMembers = null; }
       clearRoomMarkers();
       cleanupMyDuplicatesInRoom(roomId);
-
       state.unsubMembers = db.collection("rooms").doc(roomId).collection("members").onSnapshot(snap => {
         snap.docChanges().forEach(ch => {
           const id = ch.doc.id;
@@ -2069,19 +2503,11 @@
       });
     }
 
-    setInterval(() => {
-      if (state.roomId && !state.familyMode && !isShareExpired()) {
-        pushMyAvgToRoom(true);
-      }
-    }, 10000);
-
+    setInterval(() => { if (state.roomId && !state.familyMode && !isShareExpired()) pushMyAvgToRoom(false); }, 15000);
     setInterval(() => {
       pruneStaleMembers();
-      if (state.roomId && !state.familyMode && isShareExpired()) {
-        leaveRoom(true);
-      } else if (state.roomId && !state.familyMode) {
-        updateGroupStatusText();
-      }
+      if (state.roomId && !state.familyMode && isShareExpired()) leaveRoom(true);
+      else if (state.roomId && !state.familyMode) updateGroupStatusText();
     }, 20000);
 
     async function leaveRoom(byTimer = false) {
@@ -2089,36 +2515,29 @@
       if (state.unsubMembers) { state.unsubMembers(); state.unsubMembers = null; }
       clearRoomMarkers();
       if (db && prevRoom && !state.familyMode) await memberRef(prevRoom).delete().catch(() => {});
-      state.roomId = "";
-      state.shareUntilMs = 0;
-      safeStorage.removeItem("mr_room");
-      safeStorage.removeItem("mr_share_until");
+      state.roomId = ""; state.shareUntilMs = 0;
+      safeStorage.removeItem("mr_room"); safeStorage.removeItem("mr_share_until");
       document.getElementById("input-room").value = "";
       document.getElementById("group-status").textContent = byTimer ? "Tiempo de compartición agotado." : "Has salido de la sala.";
       document.getElementById("group-consumptions").innerHTML = "";
       toast(byTimer ? "Ubicación desconectada por temporizador" : "Has salido de la sala");
     }
 
-    // Solo desconectar cuando el usuario sale explícitamente de la sala
-    // (no al apagar la pantalla ni al pasar a segundo plano)
-    function disconnectPresenceOnExit() {
-      if (db && state.roomId && !state.familyMode) {
-        memberRef().delete().catch(() => {});
-      }
-    }
-
-    // Mantener la compartición activa aunque se apague la pantalla
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && state.roomId && !state.familyMode && !isShareExpired()) {
-        pushMyAvgToRoom(true);
+      if (document.visibilityState === "visible") {
+        if (state.wakeDesired) requestWakeLock(false);
+        if (state.roomId && !state.familyMode && !isShareExpired()) pushMyAvgToRoom(true);
       }
     });
-
+    document.addEventListener("pointerdown", () => {
+      if (state.wakeDesired && (!state.wakeLock || state.wakeLock.released)) requestWakeLock(false);
+    }, { passive: true });
     const capApp = window.Capacitor?.Plugins?.App;
     if (capApp?.addListener) {
       capApp.addListener("appStateChange", ({ isActive }) => {
-        if (isActive && state.roomId && !state.familyMode && !isShareExpired()) {
-          pushMyAvgToRoom(true);
+        if (isActive) {
+          if (state.wakeDesired) requestWakeLock(false);
+          if (state.roomId && !state.familyMode && !isShareExpired()) pushMyAvgToRoom(true);
         }
       });
     }
@@ -2130,7 +2549,6 @@
       if (db && spot.id) await db.collection("spots").doc(spot.id).delete().catch(() => {});
       toast("Punto eliminado");
     }
-
     function renderSpots() {
       spotsLayer.clearLayers(); const list = document.getElementById("spots-list"); list.innerHTML = "";
       state.spots.forEach((s, idx) => {
@@ -2138,12 +2556,11 @@
         L.marker([s.lat, s.lng]).addTo(spotsLayer).bindPopup(`<b>${s.name}</b><br>${s.note || ""}<br><a href="${gmaps}" target="_blank">Google Maps</a> · <a href="${waze}" target="_blank">Waze</a>`);
         const div = document.createElement("div"); div.className = "spot-item";
         div.innerHTML = `<div><strong>${s.name}</strong><div style="font-size:0.8rem;color:var(--text-muted)">${s.note || ""}</div></div><div class="spot-links"><a class="link-gmaps" href="${gmaps}" target="_blank">Maps</a><a class="link-waze" href="${waze}" target="_blank">Waze</a><button class="link-go">Ir</button><button class="link-del">Borrar</button></div>`;
-        div.querySelector(".link-go").onclick = () => { state.targetPoint = s; clearRoadLink(); closeModal("modal-spots"); toggleNavMode(true); };
+        div.querySelector(".link-go").onclick = () => { state.targetPoint = s; state.followMe = false; clearRoadLink(); closeModal("modal-spots"); map.setView([s.lat, s.lng], 16, { animate: true }); toast(`Viendo ${s.name}`); };
         div.querySelector(".link-del").onclick = () => deleteSpot(idx);
         list.appendChild(div);
       });
     }
-
     function subscribeSpots() {
       renderSpots(); if (!db) return;
       if (state.unsubSpots) state.unsubSpots();
@@ -2154,8 +2571,11 @@
     }
 
     if (state.roomId && !isShareExpired()) { subscribeRoom(state.roomId); pushMyAvgToRoom(true); }
-    else if (state.roomId && isShareExpired()) { leaveRoom(true); }
+    else if (state.roomId && isShareExpired()) leaveRoom(true);
     subscribeSpots();
+    restoreLastRoute();
+    syncWakeButton(false);
+    requestWakeLock(false);
 
     // ====== EVENTOS UI ======
     document.getElementById("btn-tilt").onclick = async () => { await enableOrientationSensor(); document.getElementById("tilt-axis-mode").value = state.tilt.axisMode; updateTelemetryUI(); openModal("modal-tilt"); };
@@ -2195,6 +2615,7 @@
         const bounds = L.latLngBounds();
         cleanSegments.forEach(seg => bounds.extend(L.polyline(seg, { color: "#e879f9", weight: 5, opacity: 0.9 }).addTo(routeGroup).getBounds()));
         state.routePoints = allPoints; state.targetPoint = null;
+        saveLastRoute(allPoints);
         if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
         toast(`Ruta cargada (${allPoints.length} puntos)`); speak("Ruta cargada", "gpx-ok", 5000); updateNavBanner(); pushMyAvgToRoom(true);
       };
@@ -2209,43 +2630,87 @@
         if (state.recordedPoints.length < 2) return toast("Pocos puntos para exportar");
         const trk = state.recordedPoints.map(p => `<trkpt lat="${p.lat}" lon="${p.lng}"><ele>${p.ele}</ele><time>${p.time}</time></trkpt>`).join("");
         const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="MotoRuta"><trk><name>MotoRuta</name><trkseg>${trk}</trkseg></trk></gpx>`], { type: "application/gpx+xml" }));
-        a.download = `motoruta-${Date.now()}.gpx`; a.click(); toast("GPX descargado"); speak("Ruta guardada", "rec-off", 5000);
+        a.href = URL.createObjectURL(new Blob([`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="TocatsDeGasss"><trk><name>TocatsDeGasss</name><trkseg>${trk}</trkseg></trk></gpx>`], { type: "application/gpx+xml" }));
+        a.download = `tocatsdegasss-${Date.now()}.gpx`; a.click(); toast("GPX descargado"); speak("Ruta guardada", "rec-off", 5000);
       }
     };
 
-    document.getElementById("btn-center").onclick = () => { state.followMe = true; map.setView([state.lat, state.lng], state.navMode ? 17.5 : 15); };
-    document.getElementById("btn-nav").onclick = () => toggleNavMode();
-    document.getElementById("btn-exit-nav").onclick = () => toggleNavMode(false);
+    document.getElementById("btn-center").onclick = () => { state.followMe = true; map.setView([state.lat, state.lng], state.navMode ? 18 : 15); };
+    // Modo navegador eliminado
+
+    document.getElementById("btn-clear-route").onclick = () => {
+      if (!state.routePoints.length && !state.targetPoint) {
+        toast("No hay ruta cargada");
+        return;
+      }
+      routeGroup.clearLayers();
+      clearRoadLink();
+      state.routePoints = [];
+      state.targetPoint = null;
+      safeStorage.removeItem("mr_last_route");
+      updateNavBanner();
+      toast("Ruta borrada");
+    };
     document.getElementById("btn-group").onclick = () => {
       document.getElementById("input-name").value = state.userName;
       document.getElementById("input-room").value = state.roomId;
       document.getElementById("input-gap-m").value = state.gapAlertM;
       document.getElementById("input-fuel-warn-km").value = state.fuel.warnKm || 55;
       document.getElementById("input-share-hours").value = String(state.shareHours);
-      renderGroupConsumptions();
-      openModal("modal-group");
+      renderGroupConsumptions(); openModal("modal-group");
     };
     document.getElementById("btn-spots").onclick = () => openModal("modal-spots");
     document.getElementById("btn-sos").onclick = () => openModal("modal-sos");
 
-    // ====== AVISO DE PELIGRO (botón único) ======
-    document.getElementById("btn-danger").onclick = () => {
-      if (!state.roomId) return toast("Primero entra en una sala");
-      const text = "Peligro en la ruta";
-      const speech = "Atención, peligro en la ruta";
-      pushMyAvgToRoom(true);
-      if (db && state.roomId) {
-        memberRef().set({
-          danger: { type: "general", text, speech, at: Date.now() },
-          updatedAt: Date.now()
-        }, { merge: true }).catch(() => {});
-      }
-      showAlertBanner(`⚠️ ${text}`, { danger: true, key: "danger-sent", durationMs: 6000, cooldownMs: 8000 });
-      speak(speech, "danger-sent", 12000, true);
-      toast("Aviso enviado al grupo");
-    };
+    // Cooldown anti-roce + long press para SOS
+    (function setupDangerButton() {
+      const btn = document.getElementById("btn-danger");
+      let pressTimer = null;
+      let longPressed = false;
 
+      function sendDanger() {
+        const now = Date.now();
+        if (now - state.lastDangerSentAt < 2500) return;
+        if (!state.roomId) return toast("Primero entra en una sala");
+        state.lastDangerSentAt = now;
+        const text = "Peligro en la ruta";
+        const speech = "Atención, peligro en la ruta";
+        pushMyAvgToRoom(true);
+        if (db && state.roomId) memberRef().set({ danger: { type: "general", text, speech, at: now }, updatedAt: now }, { merge: true }).catch(() => {});
+        showAlertBanner(`⚠️ ${text}`, { danger: true, key: "danger-sent", durationMs: 6000, cooldownMs: 8000 });
+        speak(speech, "danger-sent", 12000, true);
+        toast("Aviso de peligro enviado");
+      }
+
+      function sendSOS() {
+        longPressed = true;
+        btn.style.background = "#e62e2d";
+        btn.style.color = "#fff";
+        pushMyAvgToRoom(true, true);
+        toast("🚨 SOS enviado al grupo");
+        speak("Alerta SOS enviada al grupo", "sos-long", 0, true);
+        setTimeout(() => {
+          btn.style.background = "";
+          btn.style.color = "";
+        }, 4000);
+      }
+
+      btn.addEventListener("pointerdown", () => {
+        longPressed = false;
+        pressTimer = setTimeout(sendSOS, 3000);
+      });
+      btn.addEventListener("pointerup", () => {
+        clearTimeout(pressTimer);
+        if (!longPressed) sendDanger();
+      });
+      btn.addEventListener("pointerleave", () => clearTimeout(pressTimer));
+    })();
+
+    document.addEventListener("keydown", (e) => {
+      const tag = (e.target?.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (e.key === "p" || e.key === "P") document.getElementById("btn-danger")?.click();
+    });
 
     document.getElementById("btn-fuel").onclick = () => {
       document.getElementById("fuel-model").value = state.fuel.model || "";
@@ -2274,83 +2739,51 @@
       const litersAdded = (!isNaN(inputL) && inputL > 0) ? inputL : Math.max(0.5, tank - Number(state.fuel.currentL || 0));
       const inputKm = parseFloat(document.getElementById("refill-km").value);
       const segmentKm = (!isNaN(inputKm) && inputKm > 0) ? inputKm : Math.max(0, state.totalDistKm - state.lastRefillDistKm);
-
       if (segmentKm >= 1) {
-        const segAvg = (litersAdded / segmentKm) * 100;
-        state.fuelLogs.push({ liters: litersAdded, km: segmentKm, avgL100: segAvg, ts: Date.now() });
+        state.fuelLogs.push({ liters: litersAdded, km: segmentKm, avgL100: (litersAdded / segmentKm) * 100, ts: Date.now() });
         safeStorage.setItem("mr_fuel_logs", JSON.stringify(state.fuelLogs));
         recalculateInitialAvgFromLogs();
         document.getElementById("fuel-avg").value = Number(state.fuel.avgL100).toFixed(1);
       }
-
       state.lastRefillDistKm = state.totalDistKm;
       state.fuel.tankL = tank; state.fuel.currentL = tank; state.fuelAlertSpoken = false;
       document.getElementById("fuel-current").value = tank.toFixed(1);
       document.getElementById("refill-liters").value = ""; document.getElementById("refill-km").value = "";
       renderFuelLogs(); updateFuelUI(false); pushMyAvgToRoom(true); renderGroupConsumptions();
-      toast(segmentKm >= 1 ? `Repostaje registrado · Media ${Number(state.fuel.avgL100).toFixed(1)} L/100` : "Depósito lleno");
+      toast(segmentKm >= 1 ? `Repostaje · Media ${Number(state.fuel.avgL100).toFixed(1)} L/100` : "Depósito lleno");
     };
 
     document.getElementById("btn-gas").onclick = () => window.open(`https://www.google.com/maps/search/gasolinera/@${state.lat},${state.lng},14z`, "_blank");
     document.getElementById("btn-layer").onclick = function () { state.isSat = !state.isSat; if (state.isSat) { map.removeLayer(streetLayer); satLayer.addTo(map); this.textContent = "🛰️"; } else { map.removeLayer(satLayer); streetLayer = esriStreetLayer.addTo(map); this.textContent = "🗺️"; } };
-    document.getElementById("btn-theme").onclick = function () { document.body.classList.toggle("light-theme"); this.textContent = document.body.classList.contains("light-theme") ? "🌙" : "☀️"; };
+    document.getElementById("btn-theme").onclick = function () { document.body.classList.toggle("light-theme"); const ico = this.querySelector(".ico"); const icon = document.body.classList.contains("light-theme") ? "🌙" : "☀️"; if (ico) ico.textContent = icon; else this.textContent = icon; };
     document.getElementById("btn-wakelock").onclick = async function () {
-      if (!("wakeLock" in navigator)) return toast("No compatible");
-      try { if (state.wakeLock) { await state.wakeLock.release(); state.wakeLock = null; this.classList.remove("active"); toast("Pantalla normal"); } else { state.wakeLock = await navigator.wakeLock.request("screen"); this.classList.add("active"); toast("Pantalla siempre encendida"); } } catch (e) { toast("Error wakeLock"); }
+      if (state.wakeDesired && state.wakeLock) await releaseWakeLock(true);
+      else { state.wakeDesired = true; safeStorage.setItem("mr_wake_desired", "1"); await requestWakeLock(true); }
     };
 
     function renderOfflineZones() {
       const list = document.getElementById("offline-zones-list");
       const zones = JSON.parse(safeStorage.getItem("mr_offline_zones") || "[]").reverse();
-      if (!zones.length) {
-        list.innerHTML = '<div style="font-size:0.85rem;color:var(--text-muted);">Aún no hay zonas descargadas.</div>';
-        return;
-      }
-      list.innerHTML = zones.map(z => `
-        <div class="log-row">
-          <div><strong>${z.name}</strong><br><span style="font-size:0.75rem;color:var(--text-muted);">${z.tiles} teselas · zoom ${z.zoom}</span></div>
-        </div>
-      `).join("");
+      list.innerHTML = zones.length
+        ? zones.map(z => `<div class="log-row"><div><strong>${z.name}</strong><br><span style="font-size:0.75rem;color:var(--text-muted);">${z.tiles} teselas · zoom ${z.zoom}</span></div></div>`).join("")
+        : '<div style="font-size:0.85rem;color:var(--text-muted);">Aún no hay zonas descargadas.</div>';
     }
-
     document.getElementById("btn-offline").onclick = () => { openModal("modal-offline"); renderOfflineZones(); };
     document.getElementById("btn-download-zone").onclick = async () => {
       if (!("caches" in window)) return toast("Caché no soportada");
       const tiles = [...document.querySelectorAll(".leaflet-tile")];
-      if (!tiles.length) return toast("No hay teselas visibles para guardar");
-
+      if (!tiles.length) return toast("No hay teselas visibles");
       const cache = await caches.open("motoruta-offline-tiles-v1");
-      let ok = 0;
-      const total = tiles.length;
-      toast(`Descargando zona visible (0/${total})...`, 10000);
-
-      for (let i = 0; i < tiles.length; i++) {
-        const img = tiles[i];
-        try {
-          const res = await fetch(img.src, { mode: "cors" });
-          if (res.ok) {
-            await cache.put(img.src, res);
-            ok++;
-          }
-        } catch (e) {}
-        if (i % 5 === 0 || i === tiles.length - 1) {
-          toast(`Descargando... ${ok}/${total} teselas`, 1500);
-        }
+      let ok = 0; const total = tiles.length;
+      for (let i = 0; i < total; i++) {
+        try { const res = await fetch(tiles[i].src, { mode: "cors" }); if (res.ok) { await cache.put(tiles[i].src, res); ok++; } } catch (e) {}
+        if (i % 5 === 0 || i === total - 1) toast(`Descargando... ${ok}/${total}`, 1500);
       }
-
-      // Guardar registro de la zona descargada
       const bounds = map.getBounds();
       const zones = JSON.parse(safeStorage.getItem("mr_offline_zones") || "[]");
-      zones.push({
-        name: `Zona ${new Date().toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`,
-        tiles: ok,
-        zoom: map.getZoom(),
-        sw: [bounds.getSouth(), bounds.getWest()],
-        ne: [bounds.getNorth(), bounds.getEast()],
-        date: Date.now()
-      });
-      safeStorage.setItem("mr_offline_zones", JSON.stringify(zones.slice(-20))); // guardar últimas 20
-
+      zones.push({ name: `Zona ${new Date().toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`, tiles: ok, zoom: map.getZoom(), sw: [bounds.getSouth(), bounds.getWest()], ne: [bounds.getNorth(), bounds.getEast()], date: Date.now() });
+      safeStorage.setItem("mr_offline_zones", JSON.stringify(zones.slice(-20)));
+      renderOfflineZones();
       toast(`Zona guardada: ${ok} teselas offline`, 3000);
     };
 
@@ -2364,248 +2797,595 @@
       state.roomId = document.getElementById("input-room").value.trim().toLowerCase();
       state.gapAlertM = Math.min(10000, Math.max(100, parseFloat(document.getElementById("input-gap-m").value) || 1000));
       state.fuel.warnKm = Math.min(150, Math.max(15, parseFloat(document.getElementById("input-fuel-warn-km").value) || 55));
-      state.shareHours = [0, 2, 4, 8].includes(parseInt(document.getElementById("input-share-hours").value, 10))
-        ? parseInt(document.getElementById("input-share-hours").value, 10)
-        : 0;
+      state.shareHours = [0, 2, 4, 8].includes(parseInt(document.getElementById("input-share-hours").value, 10)) ? parseInt(document.getElementById("input-share-hours").value, 10) : 0;
       state.shareUntilMs = state.shareHours > 0 ? Date.now() + state.shareHours * 3600000 : 0;
       state.fuelAlertSpoken = false;
-
-      safeStorage.setItem("mr_name", state.userName);
-      safeStorage.setItem("mr_room", state.roomId);
-      safeStorage.setItem("mr_gap_m", String(state.gapAlertM));
-      safeStorage.setItem("mr_share_hours", String(state.shareHours));
-      safeStorage.setItem("mr_share_until", String(state.shareUntilMs));
+      safeStorage.setItem("mr_name", state.userName); safeStorage.setItem("mr_room", state.roomId);
+      safeStorage.setItem("mr_gap_m", String(state.gapAlertM)); safeStorage.setItem("mr_share_hours", String(state.shareHours)); safeStorage.setItem("mr_share_until", String(state.shareUntilMs));
       updateFuelUI(false);
-
       if (db && prevRoom && prevRoom !== state.roomId && !state.familyMode) await memberRef(prevRoom).delete().catch(() => {});
-      if (state.roomId) { subscribeRoom(state.roomId); pushMyAvgToRoom(true); renderGroupConsumptions(); toast(`Conectado a sala "${state.roomId}"`); }
+      if (state.roomId) { subscribeRoom(state.roomId); pushMyAvgToRoom(true); renderGroupConsumptions(); toast(`Conectado a "${state.roomId}"`); }
       closeModal("modal-group");
     };
 
     document.getElementById("btn-copy-family").onclick = () => {
       if (!state.roomId) return toast("Primero entra en una sala");
       navigator.clipboard?.writeText(`${location.origin}${location.pathname}?room=${encodeURIComponent(state.roomId)}&family=1&uid=${encodeURIComponent(state.userId)}`);
-      toast("Enlace Familia (solo tu moto) copiado");
+      toast("Enlace Familia copiado");
     };
 
-
-    // ====== RUTA COMPARTIDA DEL GRUPO ======
     function simplifyPoints(points, maxPoints = 800) {
       if (points.length <= maxPoints) return points;
-      const step = Math.ceil(points.length / maxPoints);
-      const simplified = [];
-      for (let i = 0; i < points.length; i += step) {
-        simplified.push(points[i]);
-      }
-      if (simplified[simplified.length - 1] !== points[points.length - 1]) {
-        simplified.push(points[points.length - 1]);
-      }
-      return simplified;
+      const step = Math.ceil(points.length / maxPoints), s = [];
+      for (let i = 0; i < points.length; i += step) s.push(points[i]);
+      if (s[s.length - 1] !== points[points.length - 1]) s.push(points[points.length - 1]);
+      return s;
     }
-
     async function uploadGroupRoute() {
       if (!state.roomId) return toast("Primero entra en una sala");
       if (!state.routePoints || state.routePoints.length < 2) return toast("Carga primero un GPX");
       if (!db) return toast("Sin conexión a Firebase");
       try {
-        toast("Preparando ruta...");
         const points = simplifyPoints(state.routePoints, 600);
-        toast(`Subiendo ruta (${points.length} puntos)...`);
-        // Convertir a objetos para evitar nested arrays
-        const pointsObj = points.map(p => ({ lat: p[0], lng: p[1] }));
         await db.collection("rooms").doc(state.roomId).collection("shared").doc("route").set({
-          points: pointsObj,
-          uploadedBy: state.userName || "Piloto",
-          uploadedAt: Date.now(),
-          count: points.length,
-          originalCount: state.routePoints.length
+          points: points.map(p => ({ lat: p[0], lng: p[1] })), uploadedBy: state.userName || "Piloto", uploadedAt: Date.now(), count: points.length, originalCount: state.routePoints.length
         });
-        toast("Ruta subida al grupo correctamente");
-      } catch (e) {
-        console.error("Error subiendo ruta:", e);
-        const msg = e?.message || e?.code || "desconocido";
-        toast("Error al subir: " + msg, 5000);
-      }
+        toast("Ruta subida al grupo");
+      } catch (e) { toast("Error al subir ruta", 4000); }
     }
-
     async function downloadGroupRoute() {
       if (!state.roomId) return toast("Primero entra en una sala");
       if (!db) return toast("Sin conexión a Firebase");
       try {
-        toast("Descargando ruta...");
         const snap = await db.collection("rooms").doc(state.roomId).collection("shared").doc("route").get();
-        if (!snap.exists) return toast("No hay ninguna ruta compartida en el grupo");
-        const data = snap.data();
-        let points = data.points || [];
-        // Convertir de objetos a [lat, lng] si hace falta
-        if (points.length && points[0].lat !== undefined) {
-          points = points.map(p => [p.lat, p.lng]);
-        }
-        if (points.length < 2) return toast("La ruta del grupo está vacía");
-
-        // Cargar la ruta igual que un GPX
-        routeGroup.clearLayers();
-        clearRoadLink();
+        if (!snap.exists) return toast("No hay ruta compartida");
+        let points = (snap.data().points || []);
+        if (points.length && points[0].lat !== undefined) points = points.map(p => [p.lat, p.lng]);
+        if (points.length < 2) return toast("Ruta vacía");
+        routeGroup.clearLayers(); clearRoadLink();
         const bounds = L.latLngBounds();
         L.polyline(points, { color: "#e879f9", weight: 5, opacity: 0.9 }).addTo(routeGroup);
         points.forEach(p => bounds.extend(p));
-        state.routePoints = points;
-        state.targetPoint = null;
+        state.routePoints = points; state.targetPoint = null;
+        saveLastRoute(points);
         if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
-        toast(`Ruta del grupo cargada (${points.length} puntos)`);
+        toast(`Ruta del grupo cargada (${points.length} pts)`);
         speak("Ruta del grupo cargada", "gpx-group", 5000);
-        updateNavBanner();
-        closeModal("modal-group");
-      } catch (e) {
-        toast("Error al descargar la ruta");
-        console.error(e);
-      }
+        updateNavBanner(); closeModal("modal-group");
+      } catch (e) { toast("Error al descargar la ruta"); }
     }
-
     document.getElementById("btn-upload-route").onclick = uploadGroupRoute;
     document.getElementById("btn-download-route").onclick = downloadGroupRoute;
-
     document.getElementById("btn-leave-room").onclick = async () => { await leaveRoom(false); closeModal("modal-group"); };
-
     document.getElementById("btn-open-admin").onclick = () => {
       const code = prompt("Introduce el código maestro para generar códigos:");
       if (!code) return;
       if (code.trim().toUpperCase() === getMasterCode()) {
-        // Mostrar el panel admin
         document.getElementById("activation-user-view").style.display = "none";
         document.getElementById("activation-admin-view").style.display = "block";
         document.getElementById("modal-activation").classList.add("open");
         closeModal("modal-group");
-        toast("Panel de administración abierto", 2000);
-      } else {
-        toast("Código maestro incorrecto", 2500);
-      }
+      } else toast("Código maestro incorrecto", 2500);
     };
-
 
     document.getElementById("btn-add-spot").onclick = async () => {
       const name = document.getElementById("spot-name").value.trim(), note = document.getElementById("spot-note").value.trim();
       if (!name) return toast("Pon un nombre al sitio");
-      const latInput = parseFloat(document.getElementById("spot-lat").value);
-      const lngInput = parseFloat(document.getElementById("spot-lng").value);
-      const lat = (!isNaN(latInput) && latInput >= -90 && latInput <= 90) ? latInput : state.lat;
-      const lng = (!isNaN(lngInput) && lngInput >= -180 && lngInput <= 180) ? lngInput : state.lng;
-      const spot = { name, note, lat, lng, by: state.userName, createdAt: Date.now() };
+      const latIn = parseFloat(document.getElementById("spot-lat").value), lngIn = parseFloat(document.getElementById("spot-lng").value);
+      const spot = { name, note, lat: (!isNaN(latIn) && latIn >= -90 && latIn <= 90) ? latIn : state.lat, lng: (!isNaN(lngIn) && lngIn >= -180 && lngIn <= 180) ? lngIn : state.lng, by: state.userName, createdAt: Date.now() };
       if (db) { const ref = await db.collection("spots").add(spot).catch(() => null); if (ref) spot.id = ref.id; }
       state.spots.push(spot); safeStorage.setItem("mr_spots", JSON.stringify(state.spots)); renderSpots();
-      document.getElementById("spot-name").value = ""; document.getElementById("spot-note").value = ""; document.getElementById("spot-lat").value = ""; document.getElementById("spot-lng").value = ""; toast("Bar guardado y sincronizado");
+      document.getElementById("spot-name").value = ""; document.getElementById("spot-note").value = ""; document.getElementById("spot-lat").value = ""; document.getElementById("spot-lng").value = "";
+      toast("Bar guardado y sincronizado");
     };
 
     document.getElementById("btn-send-sos").onclick = async () => {
       pushMyAvgToRoom(true, true);
       toast("🚨 SOS enviado al grupo"); speak("Alerta SOS enviada al grupo", "sos-sent", 0, true); closeModal("modal-sos");
     };
-
     document.getElementById("btn-clear-sos").onclick = async () => {
       if (db && state.roomId) await memberRef().set({ sos: false, updatedAt: Date.now() }, { merge: true }).catch(() => {});
       toast("Alerta SOS desactivada"); closeModal("modal-sos");
     };
 
-
-    // ====== GESTOS TÁCTILES COMPENSADOS (ROTACIÓN + PINCH ZOOM) ======
+    // ====== GESTOS TÁCTILES COMPENSADOS (SIN PANTALLA GRIS) ======
     (function setupNavTouchGestures() {
       const wrapper = document.getElementById("map-wrapper");
       if (!wrapper) return;
       let dragActive = false, lastX = 0, lastY = 0;
-      let pinchActive = false, startAngle = 0, startManualRotate = 0;
-      let startDist = 0, startZoom = 0;
+      let pinchActive = false, startAngle = 0, startManualRotate = 0, startDist = 0, startZoom = 0;
 
-      function touchAngle(t1, t2) {
-        return Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * 180 / Math.PI;
-      }
-
-      function touchDist(t1, t2) {
-        const dx = t2.clientX - t1.clientX;
-        const dy = t2.clientY - t1.clientY;
-        return Math.hypot(dx, dy);
-      }
+      const touchAngle = (t1, t2) => Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * 180 / Math.PI;
+      const touchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
 
       wrapper.addEventListener("touchstart", (e) => {
         if (e.touches.length === 2) {
-          pinchActive = true;
-          dragActive = false;
-          state.touchGesturing = true;
-          startAngle = touchAngle(e.touches[0], e.touches[1]);
-          startManualRotate = manualRotate;
-          startDist = touchDist(e.touches[0], e.touches[1]);
-          startZoom = map.getZoom();
+          pinchActive = true; dragActive = false; state.touchGesturing = true;
+          startAngle = touchAngle(e.touches[0], e.touches[1]); startManualRotate = manualRotate;
+          startDist = touchDist(e.touches[0], e.touches[1]); startZoom = map.getZoom();
           e.preventDefault();
         } else if (state.navMode && e.touches.length === 1) {
-          pinchActive = false;
-          dragActive = true;
-          state.touchGesturing = true;
-          lastX = e.touches[0].clientX;
-          lastY = e.touches[0].clientY;
-          state.followMe = false;
-          showMenus();
+          pinchActive = false; dragActive = true; state.touchGesturing = true;
+          lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+          state.followMe = false; showMenus();
         }
       }, { passive: false });
 
       wrapper.addEventListener("touchmove", (e) => {
         if (e.touches.length === 2) {
           if (!pinchActive) {
-            pinchActive = true;
-            dragActive = false;
-            state.touchGesturing = true;
-            startAngle = touchAngle(e.touches[0], e.touches[1]);
-            startManualRotate = manualRotate;
-            startDist = touchDist(e.touches[0], e.touches[1]);
-            startZoom = map.getZoom();
-            e.preventDefault();
-            return;
+            pinchActive = true; dragActive = false; state.touchGesturing = true;
+            startAngle = touchAngle(e.touches[0], e.touches[1]); startManualRotate = manualRotate;
+            startDist = touchDist(e.touches[0], e.touches[1]); startZoom = map.getZoom();
+            e.preventDefault(); return;
           }
-          const angle = touchAngle(e.touches[0], e.touches[1]);
-          manualRotate = (startManualRotate + (angle - startAngle)) % 360;
+          manualRotate = (startManualRotate + (touchAngle(e.touches[0], e.touches[1]) - startAngle)) % 360;
           applyNavTransform();
-
           const dist = touchDist(e.touches[0], e.touches[1]);
           if (startDist > 15 && dist > 15) {
-            const targetZ = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), startZoom + Math.log2(dist / startDist)));
-            if (Math.abs(map.getZoom() - targetZ) > 0.08) {
-              map.setZoom(targetZ, { animate: false });
-            }
+            // Redondeo a 0.5 para que Leaflet no deje teselas grises intermedias
+            const rawZ = startZoom + Math.log2(dist / startDist);
+            const targetZ = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), Math.round(rawZ * 2) / 2));
+            if (Math.abs(map.getZoom() - targetZ) >= 0.5) map.setZoom(targetZ, { animate: false });
           }
-          e.preventDefault();
-          return;
+          e.preventDefault(); return;
         }
         if (state.navMode && dragActive && e.touches.length === 1) {
-          const x = e.touches[0].clientX;
-          const y = e.touches[0].clientY;
-          const dx = x - lastX;
-          const dy = y - lastY;
-          lastX = x;
-          lastY = y;
+          const x = e.touches[0].clientX, y = e.touches[0].clientY;
+          const dx = x - lastX, dy = y - lastY;
+          lastX = x; lastY = y;
           const rad = (state.currentMapRotateDeg || 0) * Math.PI / 180;
-          const cos = Math.cos(-rad);
-          const sin = Math.sin(-rad);
-          const rdx = dx * cos - dy * sin;
-          const rdy = dx * sin + dy * cos;
-          map.panBy([-rdx, -rdy], { animate: false });
+          const cos = Math.cos(-rad), sin = Math.sin(-rad);
+          map.panBy([-(dx * cos - dy * sin), -(dx * sin + dy * cos)], { animate: false });
           e.preventDefault();
         }
       }, { passive: false });
 
       function endTouch(e) {
         if (e.touches.length === 0) {
-          dragActive = false;
-          pinchActive = false;
-          state.touchGesturing = false;
+          dragActive = false; pinchActive = false; state.touchGesturing = false;
           applyNavTransform();
         } else if (e.touches.length === 1 && pinchActive) {
-          pinchActive = false;
-          dragActive = true;
-          lastX = e.touches[0].clientX;
-          lastY = e.touches[0].clientY;
+          pinchActive = false; dragActive = true;
+          lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
         }
       }
       wrapper.addEventListener("touchend", endTouch, { passive: true });
       wrapper.addEventListener("touchcancel", endTouch, { passive: true });
     })();
+
+    // ====== LÍMITE GENÉRICO DE VÍA (ESPAÑA) + UBICACIÓN EN NAVEGACIÓN ======
+    const navSpeedState = {
+      roadType: "urbana",
+      limitKmh: 50,
+      placeLabel: "En ruta",
+      lastLookupAt: 0,
+      lastLookupPos: null,
+      overAlertAt: 0
+    };
+
+    function detectGenericRoadLimit(speedKmh) {
+      // Estimación genérica de vía cuando no hay dato OSM de maxspeed
+      // Urbana: 30-50, Convencional/Carretera: 90, Autopista/Autovía: 120
+      const step = state.roadLink?.nextStep;
+      const hw = (step?.highway || "").toLowerCase();
+      if (hw.includes("motorway") || hw.includes("trunk")) {
+        return { roadType: "autopista/autovía", limitKmh: 120 };
+      }
+      if (hw.includes("primary") || hw.includes("secondary") || hw.includes("tertiary")) {
+        return { roadType: "carretera", limitKmh: 90 };
+      }
+      if (speedKmh >= 102) return { roadType: "autopista/autovía", limitKmh: 120 };
+      if (speedKmh >= 62) return { roadType: "carretera", limitKmh: 90 };
+      return { roadType: "urbana", limitKmh: 50 };
+    }
+
+    async function refreshLocationLabel(lat, lng) {
+      const now = Date.now();
+      const moved = navSpeedState.lastLookupPos ? haversineM(navSpeedState.lastLookupPos[0], navSpeedState.lastLookupPos[1], lat, lng) : Infinity;
+      if (now - navSpeedState.lastLookupAt < 20000 && moved < 250) return;
+      navSpeedState.lastLookupAt = now;
+      navSpeedState.lastLookupPos = [lat, lng];
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}&zoom=16`, {
+          headers: { "Accept": "application/json" }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const addr = data.address || {};
+        const road = addr.road || addr.pedestrian || addr.path || "";
+        const town = addr.city || addr.town || addr.village || addr.municipality || "";
+        navSpeedState.placeLabel = road && town ? `${road} · ${town}` : (road || town || "En ruta");
+      } catch (e) {}
+    }
+
+
+    function updateNavZoom(speedKmh) {
+      // Zoom fijo: se mantiene el nivel cercano (el de parado) a cualquier velocidad
+      // El usuario puede salir de navegación o hacer zoom manual si quiere ver más
+      return;
+    }
+
+    function updateNavSpeedAndLocation(lat, lng, speedKmh) {
+      const spd = Math.round((speedKmh || 0) * 10) / 10;
+      const info = detectGenericRoadLimit(spd);
+      navSpeedState.roadType = info.roadType;
+      navSpeedState.limitKmh = info.limitKmh;
+
+      const over = spd > info.limitKmh + 3;
+      const badge = document.getElementById("nav-speed-badge");
+      const numEl = document.getElementById("nav-speed-num");
+      const subEl = document.getElementById("nav-speed-sub");
+      if (badge && numEl && subEl) {
+        numEl.textContent = spd.toFixed(1);
+        subEl.textContent = over ? `LÍM ${info.limitKmh}` : "KM/H";
+        badge.classList.toggle("over-limit", over);
+      }
+      const fabSpd = document.getElementById("fab-speed");
+      const fabSpdVal = document.getElementById("fab-speed-val");
+      if (fabSpd && fabSpdVal) {
+        fabSpdVal.textContent = String(Math.round(spd));
+        fabSpd.classList.toggle("over-limit", over);
+      }
+
+      const locText = document.getElementById("nav-loc-text");
+      const locLimit = document.getElementById("nav-loc-limit");
+      if (locText && locLimit) {
+        locText.textContent = navSpeedState.placeLabel;
+        locLimit.textContent = `Lím. gen. ${info.limitKmh} km/h (${info.roadType})`;
+      }
+
+      // Solo aviso visual, sin voz
+      if (over && state.navMode) {
+        // visual only
+      }
+      refreshLocationLabel(lat, lng);
+      updateNavZoom(speedKmh);
+    }
+
+    document.getElementById("nav-loc-badge")?.addEventListener("click", () => {
+      state.followMe = true;
+      map.setView([state.lat, state.lng], state.navMode ? 18 : 15);
+      toast(navSpeedState.placeLabel);
+    });
+
+    // ====== MODO SOLO LECTURA / AHORRO DE BATERÍA ======
+    state.readOnlyMode = safeStorage.getItem("mr_readonly") === "1";
+    function applyReadOnlyMode(notify = false) {
+      document.body.classList.toggle("readonly-mode", state.readOnlyMode);
+      const btn = document.getElementById("btn-readonly");
+      if (btn) btn.classList.toggle("active", state.readOnlyMode);
+      if (notify) toast(state.readOnlyMode ? "Modo Solo Lectura activado (ahorro batería)" : "Modo completo restaurado");
+    }
+    applyReadOnlyMode(false);
+    document.getElementById("btn-readonly")?.addEventListener("click", () => {
+      state.readOnlyMode = !state.readOnlyMode;
+      safeStorage.setItem("mr_readonly", state.readOnlyMode ? "1" : "0");
+      applyReadOnlyMode(true);
+    });
+
+    // ====== BOTONES FLOTANTES ARRASTRABLES (PELIGRO & PARADA) ======
+    function makeDraggableFab(el, storageKey, onTap, onLongPress) {
+      if (!el) return;
+      try {
+        const saved = JSON.parse(safeStorage.getItem(storageKey) || "null");
+        if (saved && typeof saved.left === "number" && typeof saved.top === "number") {
+          el.style.right = "auto";
+          el.style.bottom = "auto";
+          el.style.left = Math.max(4, Math.min(window.innerWidth - el.offsetWidth - 4, saved.left)) + "px";
+          el.style.top = Math.max(4, Math.min(window.innerHeight - el.offsetHeight - 4, saved.top)) + "px";
+        }
+      } catch (e) {}
+
+      let dragging = false, moved = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+      let pressTimer = null, longPressed = false;
+
+      el.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        el.setPointerCapture(e.pointerId);
+        const rect = el.getBoundingClientRect();
+        dragging = true;
+        moved = false;
+        longPressed = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+        if (typeof onLongPress === "function") {
+          pressTimer = setTimeout(() => {
+            if (!moved) {
+              longPressed = true;
+              onLongPress();
+            }
+          }, 3000);
+        }
+      });
+
+      el.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) > 8) {
+          moved = true;
+          clearTimeout(pressTimer);
+        }
+        if (moved) {
+          e.preventDefault();
+          const maxL = window.innerWidth - el.offsetWidth - 4;
+          const maxT = window.innerHeight - el.offsetHeight - 4;
+          const newL = Math.max(4, Math.min(maxL, origLeft + dx));
+          const newT = Math.max(4, Math.min(maxT, origTop + dy));
+          el.style.right = "auto";
+          el.style.bottom = "auto";
+          el.style.left = newL + "px";
+          el.style.top = newT + "px";
+        }
+      });
+
+      function endDrag(e) {
+        if (!dragging) return;
+        dragging = false;
+        clearTimeout(pressTimer);
+        try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (moved) {
+          const rect = el.getBoundingClientRect();
+          safeStorage.setItem(storageKey, JSON.stringify({ left: Math.round(rect.left), top: Math.round(rect.top) }));
+        } else if (!longPressed && typeof onTap === "function") {
+          onTap();
+        }
+      }
+      el.addEventListener("pointerup", endDrag);
+      el.addEventListener("pointercancel", endDrag);
+    }
+
+    function sendDangerAlert() {
+      const now = Date.now();
+      if (now - state.lastDangerSentAt < 2500) return;
+      if (!state.roomId) return toast("Primero entra en una sala");
+      state.lastDangerSentAt = now;
+      const text = "Peligro en la ruta";
+      const speech = "Atención, peligro en la ruta";
+      pushMyAvgToRoom(true);
+      if (db && state.roomId) memberRef().set({ danger: { type: "general", text, speech, at: now }, updatedAt: now }, { merge: true }).catch(() => {});
+      showAlertBanner(`⚠️ ${text}`, { danger: true, key: "danger-sent", durationMs: 6000, cooldownMs: 8000 });
+      speak(speech, "danger-sent", 12000, true);
+      toast("Aviso de peligro enviado");
+    }
+
+    function sendSosAlertFromFab() {
+      const fab = document.getElementById("fab-danger");
+      if (fab) { fab.style.background = "#e62e2d"; fab.style.color = "#fff"; }
+      pushMyAvgToRoom(true, true);
+      toast("🚨 SOS enviado al grupo");
+      speak("Alerta SOS enviada al grupo", "sos-long", 0, true);
+      setTimeout(() => { if (fab) { fab.style.background = ""; fab.style.color = ""; } }, 4000);
+    }
+
+    state.lastStopSentAt = 0;
+    function sendStopRequest() {
+      const now = Date.now();
+      if (now - state.lastStopSentAt < 3000) return;
+      if (!state.roomId) return toast("Primero entra en una sala");
+      state.lastStopSentAt = now;
+      const fab = document.getElementById("fab-stop");
+      if (fab) {
+        fab.classList.add("requested");
+        setTimeout(() => fab.classList.remove("requested"), 15000);
+      }
+      const text = "Solicita parada (café / descanso / gasolina)";
+      const speech = `${state.userName || "Un compañero"} solicita una parada`;
+      pushMyAvgToRoom(true);
+      if (db && state.roomId) memberRef().set({ stopRequest: { text, speech, at: now }, updatedAt: now }, { merge: true }).catch(() => {});
+      showAlertBanner(`☕ Has solicitado parada`, { danger: false, key: "stop-sent", durationMs: 6000, cooldownMs: 5000 });
+      speak("Has solicitado una parada al grupo", "stop-sent", 5000, true);
+      toast("Solicitud de parada enviada al grupo");
+    }
+
+    // ====== SISTEMA DE REDONDAS FLOTANTES PERSONALIZABLES ======
+    const CUSTOM_FABS_KEY = "mr_custom_fabs_v1";
+    const fabCatalog = {
+      "btn-rotate-map": { ico: "🔄", label: "Girar", tone: "dark", action: () => document.getElementById("btn-rotate-map")?.click() },
+      "btn-danger":  { ico: "⚠️", label: "Peligro", tone: "yellow", action: () => sendDangerAlert(), longPress: () => sendSosAlertFromFab() },
+      "btn-stop":    { ico: "☕", label: "Parada",  tone: "blue",   action: () => sendStopRequest() },
+      "btn-sos":     { ico: "🚨", label: "SOS",     tone: "red",    action: () => openModal("modal-sos") },
+      "btn-center":  { ico: "🎯", label: "Centrar", tone: "dark",   action: () => document.getElementById("btn-center")?.click() },
+      "btn-gpx":     { ico: "🗺️", label: "GPX",     tone: "dark",   action: () => document.getElementById("btn-gpx")?.click() },
+      "btn-group":   { ico: "👥", label: "Grupo",   tone: "dark",   action: () => document.getElementById("btn-group")?.click() },
+      "btn-record":  { ico: "⏺️", label: "Grabar",  tone: "dark",   action: () => document.getElementById("btn-record")?.click() },
+      "btn-clear-route": { ico: "🗑️", label: "Borrar", tone: "dark", action: () => document.getElementById("btn-clear-route")?.click() },
+      "btn-voice":   { ico: "🔊", label: "Voz",     tone: "dark",   action: () => document.getElementById("btn-voice")?.click() },
+      "btn-tilt":    { ico: "📐", label: "Inclin.", tone: "dark",   action: () => document.getElementById("btn-tilt")?.click() },
+      "btn-fuel":    { ico: "⛽", label: "Consumo", tone: "dark",   action: () => document.getElementById("btn-fuel")?.click() },
+      "btn-spots":   { ico: "🍴", label: "Bares",   tone: "dark",   action: () => document.getElementById("btn-spots")?.click() },
+      "btn-offline": { ico: "☁️", label: "Offline", tone: "dark",   action: () => document.getElementById("btn-offline")?.click() },
+      "btn-gas":     { ico: "⛽", label: "Gasol.",  tone: "dark",   action: () => document.getElementById("btn-gas")?.click() },
+      "btn-wakelock":{ ico: "📱", label: "Pant.",   tone: "dark",   action: () => document.getElementById("btn-wakelock")?.click() },
+      "btn-layer":   { ico: "🗺️", label: "Capa",    tone: "dark",   action: () => document.getElementById("btn-layer")?.click() },
+      "btn-readonly":{ ico: "🔋", label: "Ahorro",  tone: "dark",   action: () => document.getElementById("btn-readonly")?.click() },
+      "btn-theme":   { ico: "☀️", label: "Tema",    tone: "dark",   action: () => document.getElementById("btn-theme")?.click() }
+    };
+
+    document.getElementById("btn-stop")?.addEventListener("click", sendStopRequest);
+
+    function loadCustomFabs() {
+      try {
+        const raw = safeStorage.getItem(CUSTOM_FABS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      // Por defecto: Peligro y Parada ya colocados en el lateral derecho
+      return [
+        { id: "btn-danger", left: Math.max(12, window.innerWidth - 90), top: Math.max(90, window.innerHeight - 350) },
+        { id: "btn-stop",   left: Math.max(12, window.innerWidth - 90), top: Math.max(90, window.innerHeight - 440) }
+      ];
+    }
+
+    function saveCustomFabs(list) {
+      safeStorage.setItem(CUSTOM_FABS_KEY, JSON.stringify(list));
+    }
+
+    let customFabs = loadCustomFabs();
+    const trashEl = document.getElementById("fab-trash");
+    const ghostEl = document.getElementById("fab-drag-ghost");
+
+    function isOverTrash(clientX, clientY) {
+      if (!trashEl) return false;
+      const r = trashEl.getBoundingClientRect();
+      return clientY >= r.top - 24 && clientX >= r.left - 30 && clientX <= r.right + 30;
+    }
+
+    function renderCustomFabs() {
+      const layer = document.getElementById("custom-fabs-layer");
+      if (!layer) return;
+      layer.innerHTML = "";
+      customFabs.forEach((item, idx) => {
+        const def = fabCatalog[item.id];
+        if (!def) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "custom-fab" + (def.tone && def.tone !== "dark" ? ` tone-${def.tone}` : "");
+        btn.dataset.fabId = item.id;
+        btn.title = `${def.label} · Arrastra para mover o abajo para quitar`;
+        btn.innerHTML = `<span class="ico">${def.ico}</span>`;
+        btn.style.left = Math.max(4, Math.min(window.innerWidth - 76, item.left)) + "px";
+        btn.style.top  = Math.max(4, Math.min(window.innerHeight - 76, item.top)) + "px";
+
+        let dragging = false, moved = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+        let pressTimer = null, longPressed = false;
+
+        btn.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          btn.setPointerCapture(e.pointerId);
+          const rect = btn.getBoundingClientRect();
+          dragging = true; moved = false; longPressed = false;
+          startX = e.clientX; startY = e.clientY;
+          origLeft = rect.left; origTop = rect.top;
+          if (typeof def.longPress === "function") {
+            pressTimer = setTimeout(() => {
+              if (!moved) {
+                longPressed = true;
+                def.longPress();
+              }
+            }, 3000);
+          }
+        });
+
+        btn.addEventListener("pointermove", (e) => {
+          if (!dragging) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          if (!moved && Math.hypot(dx, dy) > 8) {
+            moved = true;
+            clearTimeout(pressTimer);
+            trashEl?.classList.add("visible");
+          }
+          if (moved) {
+            e.preventDefault();
+            const newL = Math.max(4, Math.min(window.innerWidth - 76, origLeft + dx));
+            const newT = Math.max(4, Math.min(window.innerHeight - 76, origTop + dy));
+            btn.style.left = newL + "px";
+            btn.style.top = newT + "px";
+            trashEl?.classList.toggle("hover", isOverTrash(e.clientX, e.clientY));
+          }
+        });
+
+        function finishFabDrag(e) {
+          if (!dragging) return;
+          dragging = false;
+          clearTimeout(pressTimer);
+          try { btn.releasePointerCapture(e.pointerId); } catch (_) {}
+          trashEl?.classList.remove("visible", "hover");
+          if (moved) {
+            if (isOverTrash(e.clientX, e.clientY)) {
+              customFabs.splice(idx, 1);
+              saveCustomFabs(customFabs);
+              renderCustomFabs();
+              toast(`${def.label} quitado de flotantes`);
+            } else {
+              const rect = btn.getBoundingClientRect();
+              customFabs[idx] = { id: item.id, left: Math.round(rect.left), top: Math.round(rect.top) };
+              saveCustomFabs(customFabs);
+            }
+          } else if (!longPressed) {
+            def.action();
+          }
+        }
+        btn.addEventListener("pointerup", finishFabDrag);
+        btn.addEventListener("pointercancel", finishFabDrag);
+        layer.appendChild(btn);
+      });
+    }
+
+    // Permitir arrastrar cualquier botón desde las barras inferiores hacia el mapa para crear una redonda flotante
+    Object.keys(fabCatalog).forEach((btnId) => {
+      const srcBtn = document.getElementById(btnId);
+      if (!srcBtn) return;
+      const def = fabCatalog[btnId];
+      let holdTimer = null, isSpawning = false, startX = 0, startY = 0;
+
+      srcBtn.addEventListener("pointerdown", (e) => {
+        startX = e.clientX; startY = e.clientY;
+        isSpawning = false;
+        holdTimer = setTimeout(() => {
+          isSpawning = true;
+          if (ghostEl) {
+            ghostEl.querySelector(".ico").textContent = def.ico;
+            ghostEl.querySelector(".lbl").textContent = def.label;
+            ghostEl.style.left = startX + "px";
+            ghostEl.style.top = startY + "px";
+            ghostEl.style.display = "flex";
+          }
+          toast(`Mantén y arrastra: ${def.label}`, 1600);
+          if (navigator.vibrate) navigator.vibrate(25);
+        }, 350);
+      });
+
+      srcBtn.addEventListener("pointermove", (e) => {
+        if (!isSpawning) {
+          if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) clearTimeout(holdTimer);
+          return;
+        }
+        e.preventDefault();
+        if (ghostEl) {
+          ghostEl.style.left = e.clientX + "px";
+          ghostEl.style.top = e.clientY + "px";
+        }
+      });
+
+      function endSpawn(e) {
+        clearTimeout(holdTimer);
+        if (!isSpawning) return;
+        isSpawning = false;
+        if (ghostEl) ghostEl.style.display = "none";
+        // Solo crear si se suelta por encima de la barra inferior
+        if (e.clientY < window.innerHeight - 130) {
+          const left = Math.max(8, Math.min(window.innerWidth - 78, Math.round(e.clientX - 36)));
+          const top  = Math.max(8, Math.min(window.innerHeight - 140, Math.round(e.clientY - 36)));
+          const existingIdx = customFabs.findIndex(f => f.id === btnId);
+          if (existingIdx >= 0) {
+            customFabs[existingIdx] = { id: btnId, left, top };
+          } else {
+            customFabs.push({ id: btnId, left, top });
+          }
+          saveCustomFabs(customFabs);
+          renderCustomFabs();
+          toast(`${def.label} fijado como botón flotante`);
+        }
+      }
+      srcBtn.addEventListener("pointerup", endSpawn);
+      srcBtn.addEventListener("pointercancel", endSpawn);
+    });
+
+    renderCustomFabs();
+    makeDraggableFab(document.getElementById("fab-speed"), "mr_fab_speed_pos", () => {
+      state.followMe = true;
+      map.setView([state.lat, state.lng], state.navMode ? 18 : 15);
+      toast(`Velocidad: ${Math.round(state.speed)} km/h`);
+    }, null);
+
+    // Solicitudes de parada integradas directamente en checkAlerts() con prioridad ordenada
 
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
   </script>
