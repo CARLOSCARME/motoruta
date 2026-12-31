@@ -1034,7 +1034,9 @@
       <button class="chip-btn active" id="btn-wakelock" title="Pantalla">📱</button>
       <button class="chip-btn" id="btn-layer" title="Capa">🗺️</button>
       <button class="chip-btn" id="btn-readonly" title="Solo lectura / Ahorro">🔋</button>
+      <button class="chip-btn" id="btn-rain" title="Radar de lluvia">🌧️</button>
       <button class="chip-btn" id="btn-rotate-map" title="Girar mapa 90°">🔄</button>
+      <button class="chip-btn" id="btn-info" title="Información de la app">ℹ️</button>
     </div>
     <div class="bottom-row actions-row">
       <button class="nav-btn" id="btn-center"><span class="ico">🎯</span>Centrar</button>
@@ -1278,6 +1280,30 @@
 
         <button class="action-btn secondary" id="btn-admin-close" style="margin-top:8px;">Cerrar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL INFORMACIÓN DE LA APP -->
+  <div class="modal-backdrop" id="modal-info">
+    <div class="modal-card" style="max-width:400px;">
+      <div class="modal-header">
+        <h3>ℹ️ Información de la app</h3>
+        <button class="close-btn" data-close="modal-info">&times;</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:0.9rem;">
+        <div class="fuel-summary" style="flex-direction:column; align-items:flex-start; gap:4px;">
+          <div style="font-size:1.1rem; font-weight:900; font-style:italic; color:var(--accent-yellow);">Tocats de gasss · MotoRuta</div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">Apoyo en ruta y seguimiento de grupo</div>
+        </div>
+        <div class="log-row"><strong>Versión</strong><span>v3.1</span></div>
+        <div class="log-row"><strong>Última actualización</strong><span>Diciembre 2026</span></div>
+        <div class="log-row"><strong>Creador</strong><span>Carlos -Divi-</span></div>
+        <div class="log-row"><strong>Club</strong><span>Tocats de gasss</span></div>
+        <div style="font-size:0.8rem; color:var(--text-muted); line-height:1.4; padding:4px 2px;">
+          <strong>Novedades:</strong> Radar de lluvia integrado (RainViewer, zoom nativo optimizado), botones flotantes personalizables y mejoras de estabilidad.
+        </div>
+      </div>
+      <button class="action-btn secondary" data-close="modal-info">Cerrar</button>
     </div>
   </div>
 
@@ -2660,6 +2686,7 @@
       renderGroupConsumptions(); openModal("modal-group");
     };
     document.getElementById("btn-spots").onclick = () => openModal("modal-spots");
+    document.getElementById("btn-info")?.addEventListener("click", () => openModal("modal-info"));
     document.getElementById("btn-sos").onclick = () => openModal("modal-sos");
 
     // Cooldown anti-roce + long press para SOS
@@ -2789,7 +2816,7 @@
 
     function openModal(id) { document.getElementById(id).classList.add("open"); }
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-    document.querySelectorAll(".close-btn").forEach(b => b.onclick = () => closeModal(b.dataset.close));
+    document.querySelectorAll(".close-btn, [data-close]").forEach(b => b.onclick = () => closeModal(b.dataset.close));
 
     document.getElementById("btn-join-room").onclick = async () => {
       const prevRoom = state.roomId;
@@ -3185,6 +3212,8 @@
     const CUSTOM_FABS_KEY = "mr_custom_fabs_v1";
     const fabCatalog = {
       "btn-rotate-map": { ico: "🔄", label: "Girar", tone: "dark", action: () => document.getElementById("btn-rotate-map")?.click() },
+      "btn-info":       { ico: "ℹ️", label: "Info",  tone: "dark", action: () => document.getElementById("btn-info")?.click() },
+      "btn-rain":       { ico: "🌧️", label: "Lluvia", tone: "blue", action: () => document.getElementById("btn-rain")?.click() },
       "btn-danger":  { ico: "⚠️", label: "Peligro", tone: "yellow", action: () => sendDangerAlert(), longPress: () => sendSosAlertFromFab() },
       "btn-stop":    { ico: "☕", label: "Parada",  tone: "blue",   action: () => sendStopRequest() },
       "btn-sos":     { ico: "🚨", label: "SOS",     tone: "red",    action: () => openModal("modal-sos") },
@@ -3386,6 +3415,80 @@
     }, null);
 
     // Solicitudes de parada integradas directamente en checkAlerts() con prioridad ordenada
+
+    
+    // ====== RADAR DE LLUVIA (RAINVIEWER API) - APAGADO POR DEFECTO ======
+    const rainState = {
+      active: false,
+      layer: null,
+      refreshTimer: null,
+      loading: false
+    };
+
+    async function loadRainRadar(notify = true) {
+      if (rainState.loading) return;
+      rainState.loading = true;
+      try {
+        const res = await fetch("https://api.rainviewer.com/public/weather-maps.json");
+        if (!res.ok) throw new Error("Sin respuesta de RainViewer");
+        const data = await res.json();
+        const past = data?.radar?.past || [];
+        if (!past.length) throw new Error("Sin fotogramas de radar");
+
+        const latest = past[past.length - 1];
+        const host = data.host || "https://tilecache.rainviewer.com";
+        const tileUrl = `${host}${latest.path}/256/{z}/{x}/{y}/2/1_1.png`;
+
+        if (rainState.layer) {
+          map.removeLayer(rainState.layer);
+          rainState.layer = null;
+        }
+        rainState.layer = L.tileLayer(tileUrl, {
+          opacity: 0.55,
+          zIndex: 450,
+          maxNativeZoom: 7,
+          maxZoom: 19
+        }).addTo(map);
+
+        if (notify) {
+          const dt = new Date(latest.time * 1000);
+          const hh = String(dt.getHours()).padStart(2, "0");
+          const mm = String(dt.getMinutes()).padStart(2, "0");
+          toast(`🌧️ Radar de lluvia activo (${hh}:${mm})`);
+        }
+      } catch (e) {
+        console.warn("Radar lluvia error:", e);
+        if (notify) toast("No se pudo cargar el radar de lluvia");
+        if (rainState.active) toggleRainRadar(false);
+      } finally {
+        rainState.loading = false;
+      }
+    }
+
+    function toggleRainRadar(force) {
+      rainState.active = typeof force === "boolean" ? force : !rainState.active;
+      const btn = document.getElementById("btn-rain");
+      if (btn) btn.classList.toggle("active", rainState.active);
+
+      if (rainState.active) {
+        loadRainRadar(true);
+        clearInterval(rainState.refreshTimer);
+        // Se actualiza cada 5 minutos solo mientras esté encendido
+        rainState.refreshTimer = setInterval(() => {
+          if (rainState.active) loadRainRadar(false);
+        }, 5 * 60 * 1000);
+      } else {
+        clearInterval(rainState.refreshTimer);
+        rainState.refreshTimer = null;
+        if (rainState.layer) {
+          map.removeLayer(rainState.layer);
+          rainState.layer = null;
+        }
+        toast("Radar de lluvia desactivado");
+      }
+    }
+
+    document.getElementById("btn-rain")?.addEventListener("click", () => toggleRainRadar());
 
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
   </script>
